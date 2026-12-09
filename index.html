@@ -425,7 +425,7 @@ const MAPS={
  field:{name:'南の草原',xt:',',foes:['slime','slime','bat'],rows:["TTTTTTTTTXXTTTTTTTTT", "T.......,,.....~~~.T", "T..f....,,....~~~~.T", "T.......,,.....~~..T", "T..TT...,,.........T", "T..TT...,,,,,,.....T", "T............,..TT.T", "T....~~.......,.TT.T", "T...~~~~......,....T", "T....~~.......,,...T", "T.f............,...T", "T..............,.TTT", "T...TT.........,,O.T", "TTTTTTTTTTTTTTTTTTTT"],exits:[{x:9,y:0,to:'town',tx:13,ty:16,d:'U'},{x:10,y:0,to:'town',tx:14,ty:16,d:'U'},{x:17,y:12,to:'cave',tx:2,ty:1,d:'R'}]},
  cave:{name:'ためいきの洞窟',xt:':',foes:['slime','bat','skel'],cf:':',rows:["%%%%%%%%%%%%%%%%", "%U:::::%%%%::c:%", "%%%%%%::::::::%%", "%c:::::%%%%%::%%", "%%%%%:%%%%%%::%%", "%::::::::::::::%", "%:%%%%%%%:%%%%%%", "%:%%%%%%%:%%%%%%", "%::c%%%%%:%%%%%%", "%%%%%%%%:::%%%%%", "%%%%%%%%:S:%%%%%", "%%%%%%%%%V%%%%%%", "%%%%%%%%%%%%%%%%"],exits:[{x:1,y:1,to:'field',tx:16,ty:12,d:'L'},{x:9,y:11,to:'road',tx:7,ty:1,d:'D'}]},
  road:{name:'ほしみの町への 坂道',xt:',',rows:["TTTTTTTOTTTTTTT","T......,.....fT","T..TT..,..TT..T","T..TT..,,.TT..T","T.f.....,.....T","TT......,,...TT","T..TT....,.f..T","T..TT...,,....T","T.....s.,.....T","TT......,....TT","TTTTTTTT,TTTTTT"],exits:[{x:7,y:0,to:'cave',tx:9,ty:10,d:'U'},{x:8,y:10,to:'town2',tx:9,ty:1,d:'D'}]},
- town2:{name:'ほしみの町',xt:',',style:'star',tint:'rgba(104,66,156,.2)',rows:["TTTTTTTTTXTTTTTTTTTTTT", "T........,..........fT", "T.######.,.#######...T", "T.#____#.,.#_k_k_#...T", "T.#====#.,.#_____#...T", "T.#____#.,.#_____#...T", "T.##_###.,.###_###...T", "T..*,,,,,,,,,,,,,...*T", "T.s......,.......W...T", "T..##....,....##.....T", "T..##..f.,..f.##..*..T", "T.......*,...........T", "TTTTTTTTTXTTTTTTTTTTTT"],exits:[{x:9,y:0,to:'road',tx:8,ty:9,d:'U'},{x:9,y:12,to:'pass',tx:2,ty:1,d:'D'},{x:19,y:5,to:'maou',tx:6,ty:9,d:'U',flag:'genGone'}]},
+ town2:{name:'ほしみの町',xt:',',style:'star',tint:'rgba(104,66,156,.2)',rows:["TTTTTTTTTXTTTTTTTTTTTT", "T........,..........fT", "T.######.,.#######...T", "T.#____#.,.#_k_k_#...T", "T.#====#.,.#_____#...T", "T.#____#.,.#_____#...T", "T.##_###.,.###_###...T", "T..*,,,,,,,,,,,,,...*T", "T.s......,...........T", "T..##....,....##.....T", "T..##..f.,..f.##..*..T", "T.......*,...........T", "TTTTTTTTTXTTTTTTTTTTTT"],exits:[{x:9,y:0,to:'road',tx:8,ty:9,d:'U'},{x:9,y:12,to:'pass',tx:2,ty:1,d:'D'},{x:19,y:5,to:'maou',tx:6,ty:9,d:'U',flag:'genGone'}]},
  pass:{name:'わかれ道の峠',xt:',',dry:1,tint:'rgba(80,90,110,.16)',foes:['bat','skel'],rows:["TTXTTTTTTTTTTTTT", "T.,....TT......T", "T.,,,,.TT..TT..T", "TT...,.........T", "T....,,,,,,....T", "T..TT.....,..TTT", "T..TT..,,,,..TTT", "TT.....,.......T", "T.~~...,,,,,,..T", "T.~~........,..T", "TTTTTTTT....,..T", "TTTTTTTTTT..,..T", "TTTTTTTTTTTT,TTT", "TTTTTTTTTTTT,TTT"],exits:[{x:2,y:0,to:'town2',tx:9,ty:11,d:'U'}]},
  maou:{name:'魔王城',xt:'q',tint:'rgba(60,20,90,.3)',rows:["#############", "#qqqqqhqqqqq#", "#qqqqqrqqqqq#", "#qqqqqrqqqqq#", "#qPqqqrqqqPq#", "#qqqqqrqqqqq#", "#qqqqqrqqqqq#", "#qPqqqrqqqPq#", "#qqqqqrqqqqq#", "#qqqqqrqqqqq#", "######X######"],exits:[{x:6,y:10,to:'town2',tx:19,ty:6,d:'D'}]},
  heiwa:{name:'へいわな くに',xt:',',tint:'rgba(255,225,190,.14)',rows:["TTTTTTTTTTTTTTTTTT","T.f....HH...HH..fT","T......HH...HH...T","T....,,,,,,,,,,..T","T.HH.,..B...,....T","T.HH.,......,.FFFT","T.g..,..D...,.FFFT","T....,,,,,,,,.FFFT","T.s.........,....T","T....f......,,,,,X","T.f.........f....T","TTTTTTTTTTTTTTTTTT"],exits:[{x:17,y:9,fn:'heiwaPath'}]},
@@ -684,7 +684,7 @@ function drawBattle(){
  if(!(foe&&foe.hideFoe)){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(240,200,80,12,0,0,7);ctx.fill()}
  if(foe&&foe.hp>0&&!foe.hideFoe){
   const fl=foe.flash&&now-foe.flash<300&&Math.floor((now-foe.flash)/60)%2;
-  if(!fl){const sc=foe.scale||1,b=(Math.floor(now/500)%2)*2;const nm=foe.gk||foe.g,dt=(FOEART[nm]&&art(FOEART[nm]))?6*sc:Math.max(2,Math.round(6*sc/2)*2);if(foe.armA!=null){drawFoe('small',240,200,6);drawFoe(nm,240,200+b-(foe.armUp||0),dt,foe.armA)}else{const fa=foe.fadeA??1,xp=foe.gkPrev&&now-foe.gkT<1800?(now-foe.gkT)/1800:1;if(xp<1){const pn=foe.gkPrev,pdt=(FOEART[pn]&&art(FOEART[pn]))?6*sc:Math.max(2,Math.round(6*sc/2)*2);drawFoe(pn,240,200+b,pdt,(1-xp)*fa)}drawFoe(nm,240,200+b,dt,xp*fa)}}
+  if(!fl){const sc=foe.scale||1,b=(Math.floor(now/500)%2)*2;const nm=foe.gk||foe.g,dt=(FOEART[nm]&&art(FOEART[nm]))?6*sc:Math.max(2,Math.round(6*sc/2)*2);if(foe.armA!=null){drawFoe('small',240,200,6);drawFoe(nm,240,200+b-(foe.armUp||0),dt,foe.armA)}else{const fa=foe.fadeA??1,xp=foe.gkPrev&&now-foe.gkT<1800?(now-foe.gkT)/1800:1;if(xp<1){const pn=foe.gkPrev,pr=foe.gkPrevSc&&foe.scale?foe.gkPrevSc/foe.scale:1,pdt=(FOEART[pn]&&art(FOEART[pn]))?6*sc*pr:Math.max(2,Math.round(6*sc*pr/2)*2);drawFoe(pn,240,200+b,pdt,(1-xp)*fa)}drawFoe(nm,240,200+b,dt,xp*fa)}}
  }
  if(foe&&foe.fg)foe.fg();
 }
@@ -948,7 +948,6 @@ const CHECK={
  },
  town2:{
   '2,8':async()=>{if(G.flags.loss1&&once('sign2g')){await msg('看板が 立っている。／「本日の会議　10:00　第2会議室」');await msg('……見間違い だろうか。／もう一度 よく 見てみると、「ようこそ ほしみの町へ（★3.2）」と 書いてある。')}else await msg('看板が 立っている。／「ようこそ ほしみの町へ（★3.2）」')},
-  '17,8':async()=>{await msg(G.flags.loss1?'井戸の底で、何かが 光った。／……スマホの画面の ような 光だった。':'深い 井戸だ。札には ★3.0 と 書いてある。')},
   '13,3':()=>bed2(),'15,3':()=>bed2()
  },
  cave:{'9,10':async()=>{if(!G.flags.ch1)await letterChest()}},
@@ -1150,13 +1149,15 @@ function getVol(a){return a._g?(a._v==null?1:a._v):a.volume}
 function musPool(){if(MUS.pool.length)return;const C=WEBVOL?ac():null;for(let i=0;i<3;i++){const a=new Audio();a.preload='auto';a.loop=true;MUS.pool.push(a);if(C){try{const sN=C.createMediaElementSource(a);a._g=C.createGain();sN.connect(a._g);a._g.connect(C.destination);a._v=1}catch(e){a._g=null}}}
  for(const a of MUS.pool){a.muted=true;a.src=BGM.B01;const q=a.play();if(q)q.then(()=>{if(a!==MUS.el){a.pause()}a.muted=!!MUS.mute}).catch(()=>{a.muted=!!MUS.mute})}}
 function musNext(avoid){for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==MUS.el&&a!==avoid&&!a._fading)return a}for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==avoid)return a}return MUS.pool[(MUS.pi+1)%3]}
-function vfade(a,to,ms,end){const from=getVol(a),t0=performance.now();a._fading=to===0;const st=()=>{const k=Math.min(1,(performance.now()-t0)/ms);setVol(a,Math.max(0,Math.min(1,from+(to-from)*k)));if(k<1)setTimeout(st,50);else{if(to===0)a._fading=false;if(end)end()}};st()}
+function vfade(a,to,ms,end){const from=getVol(a),t0=performance.now(),tk=a._ft=(a._ft||0)+1;a._fading=to===0;const st=()=>{if(a._ft!==tk)return;const k=Math.min(1,(performance.now()-t0)/ms);setVol(a,Math.max(0,Math.min(1,from+(to-from)*k)));if(k<1)setTimeout(st,50);else{if(to===0)a._fading=false;if(end)end()}};st()}
 /* くり返し：終わりの 少し前で、別の audio に 頭から つなぐ（うまく いかなくても loop で くり返す） */
 function musWatch(a,k){a.ontimeupdate=()=>{if(a._x||MUS.cur!==k||MUS.el!==a||!a.duration||a.duration<20)return;if(a.duration-a.currentTime<2.2){a._x=1;const b=musNext();musPlay(b,k,1800,true);vfade(a,0,2000,()=>{a.pause();a.ontimeupdate=null})}}}
-function musPlay(a,k,inMs,cont){a.ontimeupdate=null;a._x=0;try{a.pause()}catch(e){}if(!a.src||!a.src.endsWith(BGM[k]))a.src=BGM[k];a.loop=true;a.muted=!!MUS.mute;setVol(a,inMs?0:MUS.vol);try{a.currentTime=0}catch(e){}MUS.el=a;musWatch(a,k);
- {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
+function musPlay(a,k,inMs,cont){a.ontimeupdate=null;a._x=0;a._ft=(a._ft||0)+1;a._fading=false;try{a.pause()}catch(e){}setVol(a,0);if(!a.src||!a.src.endsWith(BGM[k])){a.src=BGM[k];try{a.load()}catch(e){}}a.loop=true;a.muted=!!MUS.mute;try{a.currentTime=0}catch(e){}MUS.el=a;musWatch(a,k);
+ {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.then(()=>{if(MUS.el===a&&!a._fading&&getVol(a)<.01)vfade(a,MUS.vol,600)}).catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
  if(MUS.mute)return; /* おと：なし の あいだは 鳴らさない（もどしたときに 鳴らす） */
- const q=a.play();if(q)q.then(()=>{if(inMs)vfade(a,MUS.vol,inMs)}).catch(()=>{})}
+ /* 前に 入っていた 曲が 一瞬 出ないように：鳴りはじめてから 音量を 上げる */
+ const up=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute)setTimeout(()=>{if(MUS.el===a&&MUS.cur===k)vfade(a,MUS.vol,inMs||150)},90)};
+ const q=a.play();if(q)q.then(up).catch(()=>{});else up()}
 function musApply(){const k=MUS.want,fast=MUS.fast,slow=MUS.slow||0;MUS.fast=0;MUS.slow=0;if(k===MUS.cur)return;const old=MUS.el,avoid=old||MUS.lastStop;MUS.cur=k;MUS.el=null;if(old)MUS.lastStop=old;
  if(old){old.ontimeupdate=null;if(fast){old.pause()}else vfade(old,0,1200,()=>old.pause())}
  if(k&&BGM[k])musPlay(musNext(avoid),k,fast?0:(slow||1200))}
@@ -1422,7 +1423,7 @@ async function general(){
   closeMsg();await bossIn(()=>fightScene('gen',{gk:'genScar'}));
   const L=['……今のお前では 無理だ。下がれ。','聞こえなかったか。下がれと 言っている。'];
   for(let i=0;i<2;i++){await show(`${G.name}は どうする？`);const c=await choose(['たたかう','どうぐ']);await msg(genAct(c));await msg(L[i],GEN)}
-  closeMsg();await glitch(600);await wait(200);await glitch(1600);endFight();
+  closeMsg();await glitch(600);await wait(200);await glitch(1600); /* 戦闘画面のまま 4次元へ（マップを 出さない） */
   return room1();
  }
  track('general_meet');
@@ -1493,7 +1494,7 @@ async function general3(){
 /* ================= 5次元・4次元 ================= */
 async function room(L){
  const gray=true;bgm(null);
- await dimDown(()=>{setScene(()=>livScene('A1','night',gray))});
+ await dimDown(()=>{if(foe)foe=null;setScene(()=>livScene('A1','night',gray))});
  const first=once('room'+L);
  if(L===1){
   if(first){
@@ -1505,7 +1506,8 @@ async function room(L){
  }else{
   if(first){
    piron();
-   await seq(['（ピロン）／スマホに 通知。\n「明日 朝イチで 資料 直しといて」　― 部長','夜11時。リビングのソファ。','4月に、部長が 変わった。','会議で 自分が 出した 企画は、／次の週には 部長が 出した 企画に なっていた。','「こんなことも できないのか」／みんなの 前で 言われた。','「お前の代わりは いくらでも いる」','…………','……しかたない。','……自分が 成果を 出せていないからだ。','…………']);
+   await seq(['（ピロン）／スマホに 通知。\n「明日 朝イチで 資料 直しといて」　― 部長','夜11時。リビングのソファ。','4月に、部長が 変わった。','会議で 自分が 出した 企画は、／次の週には 部長が 出した 企画に なっていた。','「こんなことも できないのか」／みんなの 前で 言われた。','「お前の代わりは いくらでも いる」','…………',1200,'……しかたない。','……自分が 成果を 出せていないからだ。','…………']);
+   closeMsg();await wait(RM?0:1200);
    await show('テーブルの上に、／また あの ノートが おいてある。');
   }else{zaza();await show('（ザザ……）\nまた、この ソファ。')}
  }
@@ -1601,6 +1603,7 @@ async function room3(){
  bgm(null);
  await dimDown(()=>{setScene(()=>livScene('A1','night',true))});
  zaza();await msg('（ザザ……）／…………／また、この ソファだ……。／テーブルの うえの ノートが、ひとりでに ひらいた。');
+ closeMsg();await wait(RM?0:500);
  NOTE_ALIEN=1;NOTE_BLUR=0;await fadeTo(()=>{setPic(null);setScene(sceneNote)});
  await msg('白い ページに、字が うかびあがっていく。');
  TLL=3;TLMENU=null;const seen={};
@@ -1752,7 +1755,9 @@ async function maou1(){
  await msg('……こわい 敵が いれば、{名前}は 戦って いられる。',MW3);
  await msg('戦って いれば、自分の ことを 見なくて すむ。',MW3);
  await msg('その方が {名前}が 楽だと 思っていた……。',MW3);
- await msg('……{名前}を 守っている つもりだった……。／でも、本当は自分が 否定されるのが、こわかっただけ なのかも しれない……。',MW3);
+ await msg('……{名前}を 守っている つもりだった……。',MW3);
+ closeMsg();await wait(RM?0:1200);
+ await msg('でも、本当は自分が 否定されるのが、こわかっただけ なのかも しれない……。',MW3);
  await msg('……否定されると、思いこんでいただけ なのかも しれない……。',MW3);
  await msg('…………',MW3);
  closeMsg();await wait(RM?0:1200);
@@ -1807,13 +1812,14 @@ async function ending1(){
  await seq(['気づいた マコトが、コーヒーを 置いてくれた。',['マコト','……今日くらい、早く 帰ってきたら。'],'部長から、メールが 届いた。',['部長','「しばらく 休め。話は それからだ」'],1300,'いつもと 同じ 朝。','コーヒーは、いつもより 少し 熱かった。']);
  closeMsg();await wait(RM?0:1500);
  await voice5(['みてくれている ひとが、ちゃんと いた。','そのことに 気づいていなかった。','見ていなかったのは、自分の ほうだったのかも しれない。'],160);
- await wait(RM?0:1500);
+ await wait(RM?0:3000);
  await msg('……今日は、少し 早く 帰ろう。');
  await credits('ほんとうは やさしかった 世界');
  G.flags.loop1done=1;save(); /* 「つづきから」は 2周目の はじまり（ピロン）から */
  bgm(null);setScene(sceneBlack);await wait(900);
  piron();
  await msg('（ピロン）／社内メール。／「4月1日付　組織変更の お知らせ」');
+ closeMsg();await wait(RM?0:1200);
  await msg('…………／魔王が 復活した。');
  closeMsg();await wait(RM?0:1800);
  return startLoop2();
@@ -1876,7 +1882,7 @@ async function tower1(){
   await msg(V[i],MQ);
  }
  G.flags.s1=1;
- closeMsg();await glitch(600);await wait(200);await glitch(1600);endFight();
+ closeMsg();await glitch(600);await wait(200);await glitch(1600); /* 戦闘画面のまま 4次元へ */
  return room2();
 }
 async function tower2(){
@@ -1962,7 +1968,7 @@ function stowerBg(){
 }
 function stowerFg(){
  const st=foe.st||{};
- if(st.light||st.glowA){const a=st.light?Math.max(.8,st.glowA||1):st.glowA,r=40+40*a,pul=1+.06*Math.sin(now/300);hi(()=>{hctx.save();const g=hctx.createRadialGradient(240,170,2,240,170,r*pul);g.addColorStop(0,`rgba(255,236,180,${.95*a})`);g.addColorStop(.4,`rgba(255,220,150,${.5*a})`);g.addColorStop(1,'rgba(255,220,150,0)');hctx.fillStyle=g;hctx.fillRect(0,0,480,352);hctx.restore()});if(st.light)hi(()=>{hctx.save();hctx.fillStyle='#fff6d8';hctx.beginPath();hctx.arc(240,170,9,0,7);hctx.fill();hctx.restore()})}
+ if(st.light||st.glowA){const a=st.light?Math.max(.8,st.glowA||1):st.glowA,r=st.glowR??(40+40*a),pul=1+.06*Math.sin(now/300);hi(()=>{hctx.save();const g=hctx.createRadialGradient(240,170,2,240,170,r*pul);g.addColorStop(0,`rgba(255,236,180,${.95*a})`);g.addColorStop(.4,`rgba(255,220,150,${.5*a})`);g.addColorStop(1,'rgba(255,220,150,0)');hctx.fillStyle=g;hctx.fillRect(0,0,480,352);hctx.restore()});if(st.light||st.dotA)hi(()=>{hctx.save();hctx.globalAlpha=st.light?1:Math.max(0,st.dotA||0);hctx.fillStyle='#fff6d8';hctx.beginPath();hctx.arc(240,170,9,0,7);hctx.fill();hctx.restore()})}
  if(st.creature)drawFoe(st.kind?'smallKind':'small',176,236,5);
  if(st.hood){const im=art('hood_side'),a=st.hoodA??1;if(im)hi(()=>{hctx.save();hctx.globalAlpha=a;hctx.imageSmoothingEnabled=true;hctx.drawImage(im,(st.hoodX??270)-28,120,56,112);hctx.restore()});else drawWalk('hood',st.hoodX??270,166,'L',a,2)}
 }
@@ -2029,12 +2035,13 @@ async function maou2(from){
   /* 白く なっていくのと いっしょに 文字も 消える → 真っ白の中で「くもりが…」→ そこから 少しずつ 見えてくる */
   if(hasM){mbox.style.transition=fl.style.transition=RM?'none':'opacity 2s ease';fl.classList.add('white');reflow(fl);fl.classList.add('on');mbox.style.opacity='0';await wait(RM?0:2100);closeMsg();mbox.style.transition='';mbox.style.opacity='';
    mode='scene';sceneFn=()=>usePic('D_mirror');fog.style.transition='none';fog.classList.add('on');reflow(fog);st.mir=1;await wait(RM?0:500);
-   await msg('くもりが、すうっと 晴れていく。');closeMsg();
+   await msg('鏡の くもりが、すうっと 晴れていく。');closeMsg();
    fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.remove('on');fog.style.transition=RM?'none':'opacity 4.2s ease-in-out';fog.classList.remove('on');await wait(RM?0:4400);fl.classList.remove('white');fl.style.transition=''}
   else{st.mir=1;fog.style.transition=RM?'none':'opacity 3.4s ease-in-out';fog.classList.remove('on');
-   await msg('くもりが、すうっと 晴れていく。')}
+   await msg('鏡の くもりが、すうっと 晴れていく。')}
   await msg('よく 見ると、鏡の中で、魔王が ひざを かかえて うずくまっている すがたが 見えた。');
-  if(hasM){fl.classList.add('on');await wait(RM?0:450);setPic(null);mode='battle';fl.classList.remove('on');await wait(RM?0:300)}
+  /* 文と 鏡の絵を いっしょに 消してから、あらためて 戦闘画面へ */
+  if(hasM){mbox.style.transition=fl.style.transition=RM?'none':'opacity 1.4s ease';reflow(fl);fl.classList.add('on');mbox.style.opacity='0';await wait(RM?0:1500);closeMsg();mbox.style.transition='';mbox.style.opacity='';setPic(null);mode='battle';await wait(RM?0:700);fl.style.transition=RM?'none':'opacity 1.4s ease';fl.classList.remove('on');await wait(RM?0:1500);fl.style.transition=''}
   fog.style.transition=''}
  await msg('……何を 見ている。／……こっちを 見ろ。',MW);
  G.cape=Math.min(1,G.cape+.15);G.flags.self=1;
@@ -2043,7 +2050,7 @@ async function maou2(from){
  const K=async(gb,own)=>{for(;;){const c=await choose([gb,OWN(own)]);if(c===0){foe.scale=Math.min(1.3,foe.scale+.06);await show('{名前}は、思わず 「'+gb+'」と 言っていた。\n魔王が、また 少し 大きく なった。');await press1();if(LAST)await show(LAST[0],LAST[1]);continue}onKotoba();return}};
  /* 自分のことば：白金色。段落（／）ごとに 次の画面 */
  const sz=v=>{const a=foe.scale||1,N=RM?1:36;(async()=>{for(let k=1;k<=N;k++){foe.scale=a+(v-a)*k/N;await wait(50)}})()};
- const gkTo=k=>{foe.gkPrev=foe.gk||foe.g;foe.gkT=now;foe.gk=k};
+ const gkTo=k=>{foe.gkPrev=foe.gk||foe.g;foe.gkPrevSc=foe.scale||1;foe.gkT=now;foe.gk=k};
  const say=async(t,v=1)=>{const P=String(t).split('／');mbox.hidden=false;setFace(null);mwho.textContent=T('{名前}');mwho.hidden=false;mura.hidden=true;if(v)mtx.classList.add('v5');for(const p of P){await typeTo(mtx,T(p),40);await press1()}mtx.classList.remove('v5')};
  closeMsg();await wait(RM?0:1200);
  await SH('お前には、価値が ない。',MW);await K('……もっと がんばります。','……ほんとうに、そう だろうか？');
@@ -2108,18 +2115,24 @@ async function maou2(from){
  closeMsg();st.light=0;
  {const s0=foe.scale||.77;for(let k=0;k<=60;k++){const a=k/60;foe.scale=s0*(1-.4*a);st.glowA=a;await wait(RM?0:55)}}
  foe.hideFoe=1;st.light=1;st.gone=1;
- for(let k=0;k<=30;k++){st.glowA=1-k/30*.2;await wait(RM?0:50)}
+ /* ふわふわの 光が、手のひらくらいまで だんだん 小さく なる */
+ for(let k=0;k<=50;k++){const e=k/50;st.glowA=1-e*.15;st.glowR=80-50*e*(2-e);await wait(RM?0:55)}
  await msg('魔王の肩から、力が ぬけた。／魔王は、手のひらくらいの 小さな 灯りに なった。');
- st.light=0;st.creature=0;st.glowA=0;
+ /* じわじわ 消える */
+ closeMsg();{const g0=st.glowA;st.light=0;st.dotA=1;for(let k=0;k<=40;k++){const e=k/40;st.glowA=g0*(1-e);st.dotA=1-e;await wait(RM?0:50)}}
+ st.light=0;st.creature=0;st.glowA=0;st.dotA=0;st.glowR=null;
  closeMsg();await wait(RM?0:500);
  if(art('E5')){const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 2.6s ease-in-out';reflow(fl);fl.classList.add('on');await wait(RM?0:2700);mode='scene';sceneFn=()=>usePic('E5');await wait(RM?0:600);fl.style.transition='opacity 3.4s ease';fl.classList.remove('on');await wait(RM?0:3500);fl.classList.remove('white');fl.style.transition=''}
  await msg('灯りは、{名前}の胸の あたりに、すっと おさまった。／……じんわりと あたたかかった。／……ずっと 前から いっしょに いた ような 気がする……。');
- if(art('E5')){setPic(null);mode='battle'}
  G.cape=1;
- closeMsg();{const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 2s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:2100);st.open=1;st.spring=1;await wait(RM?0:600);fl.style.transition=RM?'none':'opacity 2.6s ease';fl.classList.remove('on');await wait(RM?0:2700);fl.classList.remove('white');fl.style.transition=''}
- await msg('小さな 窓が ひらいて、あたたかな 風が 入ってきた。／{名前}は、大きく 息を すった。／……こんなに 深く 息を すったのは ひさしぶり かもしれない。');
+ /* E5 から 白く なってから 戦闘画面へ（いきなり もどさない） */
+ closeMsg();{const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 2s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:2100);if(art('E5')){setPic(null);mode='battle'}st.open=1;st.spring=1;await wait(RM?0:600);fl.style.transition=RM?'none':'opacity 2.6s ease';fl.classList.remove('on');await wait(RM?0:2700);fl.classList.remove('white');fl.style.transition=''}
+ await msg('小さな 窓が ひらいて、あたたかな 風が 入ってきた。／{名前}は、大きく 息を すった。');
+ closeMsg();await wait(RM?0:1200);
+ await msg('……こんなに 深く 息を すったのは ひさしぶり かもしれない。');
  await msg('…………／ふと 画面の すみに目をやると、／ステータスを あらわしていた 数字が、／いつのまにか、ぜんぶ 消えている。');
- await msg('…………／それでも、{名前}は ここに いる。');
+ closeMsg();await wait(RM?0:1500);
+ await msg('それでも、{名前}は ここに いる。');
  closeMsg();await wait(RM?0:1500);
  await msg('……ふと、魔王の言っていた 言葉を 思い出した。');
  await msg('……あいつは、ずっと……／……すぐ となりに……？',ME);
@@ -2129,7 +2142,9 @@ async function maou2(from){
  await msg('{名前}は、となりを 見た。');
  closeMsg();await wait(RM?0:500);
  if(art(gk('F1')))await fadeSlow(()=>{mode='scene';sceneFn=()=>usePic(gk('F1'))},2000);
- await msg('フードの人が、すぐ そこに 立っていた。／フードを ゆっくりと 外していく……。');
+ await msg('フードの人が、すぐ そこに 立っていた。');
+ closeMsg();await wait(RM?0:1200);
+ await msg('フードを ゆっくりと 外していく……。');
  G.flags.reveal=1;G.hood=0;
  if(art(gk('F2'))){closeMsg();const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 1.8s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1900);mode='scene';sceneFn=()=>usePic(gk('F2'));await wait(RM?0:500);fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.remove('on');await wait(RM?0:2500);fl.classList.remove('white');fl.style.transition=''}
  await msg('…………／そこに いたのは、{名前} だった。／楽しそうに、声をたてて 笑っていた。');
@@ -2150,7 +2165,8 @@ async function maou2(from){
  await msg('フードの人は、／{名前}の胸に 手を 当てると、／{名前}の中に しずかに もどっていった。');
  closeMsg();await wait(RM?0:700);
  await voice5([['がんばっていた 自分も、',1000],'にげたかった 自分も、','こわかった 自分も、','ぜんぶ 自分だった。','その 自分のまま、ここに いていい。',['そう いってくれた ような 気がした。',1200],['……ここまでの 道は、ぜんぶ、ここに 来るための 道だった のかもしれない……。',1400]]);
- await toPic('F4');
+ await wait(RM?0:400);
+ if(art(gk('F4')))await fadeSlow(()=>{mode='scene';sceneFn=()=>usePic(gk('F4'))},1100); /* やわらかく 切りかえる */
  await msg('首の青い ストラップが、するりと 外れた。');
  delete G.items['青いストラップ'];
  closeMsg();await wait(RM?0:800);
@@ -2185,8 +2201,8 @@ async function trueMorning(){
  const hk=[pk('H1'),pk('H2'),pk('H3')][am]||(art('H0')?'H0':null);
  {const fl=$('fade');closeMsg();fl.classList.add('white');fl.style.transition=RM?'none':'opacity 1.6s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1700);setScene(()=>{if(hk)usePic(hk);else livScene('A3','morning')});await wait(RM?0:400);fl.style.transition=RM?'none':'opacity 2.2s ease';fl.classList.remove('on');await wait(RM?0:2300);fl.classList.remove('white');fl.style.transition=''}
  if(am===0)await msg('……ちょっと、相談に のってもらえるかな……。','{名前}');
- for(const l of [['マコトは、だまって うなずいて、コーヒーを 2つ いれてくれた。'],['「……ちょっと、話 きいてもらえるかな？」\nと 送ってみた。／すぐに 返事が 来た。／「おう。昼、行くか？」'],['「今日は、休みます。」']][am])await msg(l);
- const MADO=['窓の外が、少し 明るく 見えた。','窓の外が、少し 明るく 見えた。','電話を 切ると、窓の外が、少し 明るく 見えた。'][am];
+ for(const l of [['マコトは、だまって うなずいて、コーヒーを 2つ いれてくれた。'],['「……ちょっと、話 きいてもらえるかな？」\nと 送ってみた。／すぐに 返事が 来た。／「おう。昼、行くか？」'],['「今日は、休みます。」と 伝えて、電話を 切った。']][am])await msg(l);
+ const MADO=['窓の外が、少し 明るく 見えた。','窓の外が、少し 明るく 見えた。','窓の外が、少し 明るく 見えた。'][am];
  if(hk!=='H0'&&art('H0')){closeMsg();const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 1.8s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1900);setScene(()=>usePic('H0'));await wait(RM?0:900);fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.remove('on');await wait(RM?0:2450);fl.classList.remove('white');fl.style.transition=''}
  await wait(RM?0:500); /* 絵が 出てから 一拍 */
  {mbox.hidden=false;setFace(null);mwho.hidden=true;mura.hidden=true;mtx.textContent='';mnext.hidden=true;mbox.style.transition='none';mbox.style.opacity='1';await typeTo(mtx,T(MADO),RM?0:46);await press1();
@@ -2276,10 +2292,10 @@ async function title(){
  if(!MUS.ok){$('tapmsg').hidden=false;await new Promise(r=>{const f=()=>{document.removeEventListener('pointerdown',f,true);document.removeEventListener('keydown',f,true);r()};document.addEventListener('pointerdown',f,true);document.addEventListener('keydown',f,true)});$('tapmsg').hidden=true;await wait(200)}
  let has=false;try{has=!!localStorage.getItem(SAVEKEY)}catch(e){}
  let clr=false;try{clr=!!localStorage.getItem(SAVEKEY+'-clear')}catch(e){}
- const opts=has?['はじめから','つづきから']:['はじめから'];opts.push('制作用：場面から');
+ const opts=has?['はじめから','つづきから']:['はじめから']; /* 制作用：場面から は 一般公開で 外した */
  const c=opts[await choose(opts,false,'ttl')];
  if(c==='つづきから'){try{G=JSON.parse(localStorage.getItem(SAVEKEY));$('titleov').hidden=true;
-  if(G.loop!==2&&G.flags.loop1done){mode='scene';setScene(sceneBlack);stat();await wait(600);piron();await msg('（ピロン）／社内メール。／「4月1日付　組織変更の お知らせ」');await msg('…………／魔王が 復活した。');closeMsg();await wait(RM?0:1800);return startLoop2()}
+  if(G.loop!==2&&G.flags.loop1done){mode='scene';setScene(sceneBlack);stat();await wait(600);piron();await msg('（ピロン）／社内メール。／「4月1日付　組織変更の お知らせ」');closeMsg();await wait(RM?0:1200);await msg('…………／魔王が 復活した。');closeMsg();await wait(RM?0:1800);return startLoop2()}
   mode='map';stat();mapMusic();await msg('冒険の つづきを はじめよう。');closeMsg();return}catch(e){}}
  if(c==='せつめいしょ'){$('titleov').hidden=true;await manual();return title()}
  if(c==='ふっかつのじゅもん'){
