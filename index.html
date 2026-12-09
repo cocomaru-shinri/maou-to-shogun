@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>魔王と将軍</title>
 <meta name="claude:search" content="ブラウザで遊べる短いドット絵RPG。魔王を倒しに行く勇者の冒険と、夜のリビングの見覚えのないノートを行き来しながら、同じ一日をいろいろな見え方でながめていく。十字キーとボタンで歩いて話し、選択肢を選んで進む、昔ながらのレトロゲーム風の物語。">
 <!-- アクセス数（Google Analytics）：何人が どこまで 進んだかの 数だけを 記録する -->
@@ -11,6 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Klee+One:wght@600&family=Zen+Kurenaido&display=swap" rel="stylesheet">
 <style>
+#mtx.bold{font-weight:700}
+.top .loc{transition:opacity 1.2s ease}.top.locoff .loc{opacity:0}
+/* スマホ：ボタンの連打で画面が拡大しないように */
+html,body{touch-action:manipulation}
+.pad,.pad *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* VOICE: 昔ながらのドット絵RPG。とぼけていて、どこか少しだけ変
    IDEA: 携帯ゲーム機の画面。二重枠のウィンドウ、歩けるマップ
    PICTURE: 歩けるタイルマップそのもの（城・町・草原・洞窟・塔）と、現実の一枚絵
@@ -178,7 +183,7 @@ const ART={
  D_mirror:'assets/D_mirror.webp',C_mirror:'assets/C_mirror.webp',  // 2周目魔王（鏡の中）：全面／小さな鏡の中
  B_field:'assets/B_field.webp',B_cave:'assets/B_cave.webp',B_pass:'assets/B_pass.webp',B_maou:'assets/B_maou.webp',  // 戦闘の背景
  B_tower:'assets/B_tower.webp',  // 成果の塔・最上階（右はしに切りぬきと通路）
- B_stower:'assets/B_stower.webp',B_stower2:'assets/B_stower2.webp',  // 小さな塔の部屋（冬／春）
+ B_stower:'assets/B_stower.webp',B_stower2:'assets/B_stower2.webp',B_stower3:'assets/B_stower3.webp',  // 小さな塔の部屋（冬／春）
  TILES:'assets/tiles.webp',  // マップのタイル（木・壁・床・家具など）
   // 小さな塔の部屋（冬／春）。あれば、窓と鏡はこの絵のものを使う（鏡の中の位置は、絵に合わせて調整） // 成果の塔・最上階の背景（写真の壁。右はしに「こうは なるな」の切りぬき）  // 魔王城：小さな仲間とメダルを見る／ふりかえると見える宿屋の灯り      // 紙のメダルとメモ（1周目のエンディング）      // 畑（ちがうゲームのエンド）
  A8:'assets/A8.webp',A8_sp:'assets/A8_sp.webp',  // タイトル画面（ロゴと一文も合成済み）。スマホでは一文を2行にした版      // タイトル画面（ロゴは #titleov の画像）
@@ -431,7 +436,8 @@ async function typeTo(el,t,ms=24){ui.typing=true;ui.skip=false;
  if(RM)el.textContent=t;else for(let i=1;i<=t.length;i++){if(ui.skip){el.textContent=t;break}el.textContent=t.slice(0,i);await wait(ms)}
  ui.typing=false}
 const SLOW=()=>mode==='scene'||(mode==='battle'&&foe&&foe.mhp===undefined);
-const SPD=who=>who==='？？？'?115:who==='黒い影'||who==='小さな いきもの'?105:SLOW()?46:24;
+const MQ='？？？\u200b';
+const SPD=who=>who===MQ?170:who==='？？？'?115:who==='黒い影'||who==='小さな いきもの'?105:SLOW()?46:24;
 const press1=()=>new Promise(r=>{mnext.hidden=false;ui.wait=()=>{ui.wait=null;mnext.hidden=true;r()}});
 /* 顔グラ：3次元（マップと戦闘）だけ。現実の場面では出さない */
 /* 顔グラ：3次元（マップと戦闘）だけ。主人公は左、相手は右 */
@@ -460,7 +466,7 @@ async function msg(t,who='',ura,f,fw){
  mbox.hidden=false;mwho.textContent=T(who);mwho.hidden=!who;mnext.hidden=true;mura.hidden=true;mura.textContent='';mura.className='ura';
  setFace(faceFor(fw||who,f));
  /* 「？？？」の声：少し暗い色で、ゆっくり1文字ずつ。小さな低い音つき */
- mtx.classList.toggle('dim',who==='？？？');
+ mtx.classList.toggle('dim',who==='？？？'||who===MQ);mtx.classList.toggle('bold',who===MQ);
  for(const p of parts){await typeTo(mtx,T(p),SPD(who));await press1()}
  await typeTo(mtx,T(t),SPD(who));
  if(mk){
@@ -474,7 +480,7 @@ function uraPic(u){const g=G&&G.g==='f'?'_f':'_m';u=String(u);
 let FLT=0;async function flashPic(u){const src=uraPic(u);if(!src||RM)return;const f=$('flash'),tk=++FLT;f.style.transition='none';f.classList.remove('on');f.src=src;await wait(40);f.style.transition='opacity 1.8s ease';f.classList.add('on');await wait(1800+2200);if(tk!==FLT)return;f.style.transition='opacity 2.6s ease';f.classList.remove('on')}
 function hideFx(){const e=$('stat');e.classList.remove('fadeout');void e.offsetWidth;e.classList.add('fadeout')}
 function onKotoba(noHeal){if(G.loop!==2)return;G.kot=(G.kot||0)+1;if(!noHeal)G.hp=Math.min(G.mhp,G.hp+3);stat()}
-async function show(t,who='',f){t=makoM(t,who);const parts=String(t).split('／');t=parts.pop();mura.hidden=true;mura.className='ura';mtx.classList.remove('dim');mbox.hidden=false;setFace(faceFor(who,f));mwho.textContent=T(who);mwho.hidden=!who;mnext.hidden=true;for(const p of parts){await typeTo(mtx,T(p),SPD(who));await press1()}await typeTo(mtx,T(t),SPD(who))}
+async function show(t,who='',f){t=makoM(t,who);const parts=String(t).split('／');t=parts.pop();mura.hidden=true;mura.className='ura';mtx.classList.remove('dim','bold');mbox.hidden=false;setFace(faceFor(who,f));mwho.textContent=T(who);mwho.hidden=!who;mnext.hidden=true;for(const p of parts){await typeTo(mtx,T(p),SPD(who));await press1()}await typeTo(mtx,T(t),SPD(who))}
 /* あとから、小さく 聞こえてくる声（4次元＝v4、5次元＝v5） */
 async function follow(t,cls='v4',pic=false){
  mbox.hidden=false;mnext.hidden=true;await wait(RM?0:900);
@@ -483,8 +489,8 @@ async function follow(t,cls='v4',pic=false){
  mura.className='ura '+cls;mura.hidden=false;for(const p of String(t).split('／')){await typeTo(mura,T(p),cls==='v4'?140:90);await press1()}
  /* ここでは消さない。次の セリフ／枠を閉じる ときに、本文と いっしょに 消える */
 }
-function closeMsg(){mbox.hidden=true;mtx.textContent='';mtx.classList.remove('dim');mura.hidden=true;mura.className='ura';setFace(null)}
-async function seq(L){for(const l of L){if(typeof l==='string')await msg(l);else await msg(l[1],l[0],l[2],l[3])}}
+function closeMsg(){mbox.hidden=true;mtx.textContent='';mtx.classList.remove('dim','bold');mura.hidden=true;mura.className='ura';setFace(null)}
+async function seq(L){for(const l of L){if(typeof l==='number'){closeMsg();await wait(RM?0:l);continue}if(typeof l==='string')await msg(l);else await msg(l[1],l[0],l[2],l[3])}}
 function choose(opts,cancel=false,cls='',start=0){return new Promise(res=>{
  let i=start;cbox.hidden=false;cbox.className='win '+cls;
  const draw=()=>{cbox.innerHTML=opts.map((o,k)=>`<button type="button" class="${k===i?'sel':''}" data-i="${k}">${typeof o==='string'?T(o):o.html}</button>`).join('');const s=cbox.querySelector('.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'})};
@@ -744,8 +750,7 @@ async function battle(key){
 /* ================= メニュー ================= */
 async function menu(){
  for(;;){
-  const h=G.hide||{};
-  await show(`${G.name}　${h.lv?'':'Lv'+G.lv+'　'}${h.hp?'':'HP '+G.hp+'/'+G.mhp}\n${h.g?'':G.gold+'G'}`);
+  closeMsg(); /* ステータスは出さず、コマンドだけ */
   const hasNote=!!G.flags['room'+G.loop];
   const MO=hasNote?['どうぐ','ノート','そうび','とじる']:['どうぐ','そうび','とじる'];
   const fol=follower()&&(!L2()||hoodSeen());if(fol)MO.unshift('はなしかける');
@@ -804,7 +809,10 @@ function follower(){
 }
 async function talkFollower(){
  if(L2()){if(!hoodSeen())return;const n=G.hoodLook=(G.hoodLook||0)+1;await msg(['フードの人は 何も 言わない。／でも、ずっと ついてくる。','フードの人の 立ちかたは、どこかで 見た ことが ある 気が した。／……どこで だったかは、思い出せない。','近くで 見ると、フードの人の 背たけは、{名前}と ちょうど 同じ くらいだった。','フードの人は、何も 言わない。'][Math.min(n,4)-1]);return}
- if(G.flags.omoi&&!G.flags.genGone&&once('minaOmoi')){await msg('小さな仲間は、両手を 背中に 回したまま、じっと こちらを 見ている。','','（クレヨンの におい）',0,'ミナ');await msg('小さな仲間は、心配そうな かおで、こちらを 見ている ような 気が する。','','……{パパ/ママ}、がんばってる。',2,'ミナ');return}
+ if(G.flags.omoi){/* 4次元のあとは（将軍が 去ったあとも）、4次元の 声が 出る 2つだけを 交互に */
+  const n=G.minaOmoi=(G.minaOmoi||0)+1;
+  if(n%2===1)await msg('小さな仲間は、両手を 背中に 回したまま、じっと こちらを 見ている。','','（クレヨンの におい）',0,'ミナ');
+  else await msg('小さな仲間は、心配そうな かおで、こちらを 見ている ような 気が する。','','……{パパ/ママ}、がんばってる。',2,'ミナ');return}
  const P=[['小さな仲間は、じっと {名前}を 見あげている。',0],['小さな仲間は、首を かしげた。',1],['小さな仲間は、両手を 背中に かくした。\n……何か 持っているらしい。',0,'（クレヨンの におい）／……{パパ/ママ}、がんばってる。'],['小さな仲間は、{名前}の マントの すそを、ぎゅっと にぎった。',0],['小さな仲間は、目が 合うと、ぷいと 横を 向いた。',1],['小さな仲間は、小さく あくびを した。',0]];
  let k;do{k=Math.floor(Math.random()*P.length)}while(k===G.minaLast&&P.length>1);G.minaLast=k;
  const p=P[k];await msg(p[0],'',p[2],p[1],'ミナ');
@@ -909,7 +917,7 @@ const NPC={
  tower1:[{x:4,y:8,spr:'desk',talk:async()=>{if(once('uketsuke1'))await msg('アポイントは？／……ない？／では こちらで お待ちください。／……3時間ほど。','受付');else await msg('上の 階の ことは、こちらでは わかりかねます。／……将軍に 直接 どうぞ。／……あ、いえ。今のは 聞かなかった ことに。','受付');thinHood()}},
   {x:2,y:7,spr:'man',talk:async()=>{await msg(once('matsu1')?'……もう 3時間以上 待ってる。／あの 受付、いつまで たっても 取りついでくれないんだ。':'さっき、だまって 階段を 上がってった 人が いたよ。……だれも 止めなかった。','待っている人')}}],
  tower3:[{x:6,y:3,spr:'monosashi',talk:()=>G.flags.kotoba?tower2():tower1()}],
- stower:[{x:4,y:2,spr:'maou2',cond:()=>!G.flags.merged,talk:()=>maou2()}]
+ stower:[{x:4,y:2,spr:'maou2',cond:()=>!G.flags.merged,talk:()=>maou2(G.flags.room3?'words':undefined)}]
 };
 const CHECK={
  town:{
@@ -965,8 +973,8 @@ const ENTER={
 /* 町に はじめて 入ったとき：町の 全体を 横に ながめてから、ひとこと。
    ART に P_town（はじまりの町）・P_town2（ほしみの町）の 横長の 絵が あれば、その絵を すべらせる。なければ マップを すべらせる */
 let PANO=null;
-function scenePano(){const im=art(PANO.k);usePic(null);if(!im)return;const k=Math.min(1,(now-PANO.t0)/PANO.d),e=k*k*(3-2*k),s=352/im.naturalHeight,w=im.naturalWidth*s,x=-(w-480)*e;
- pre(()=>{hctx.imageSmoothingEnabled=true;hctx.drawImage(im,x,0,w,352)})}
+function scenePano(){const im=art(PANO.k);usePic(null);if(!im)return;const k=Math.max(0,Math.min(1,(now-PANO.t0)/PANO.d)),e=(1-Math.cos(Math.PI*k))/2,s=352/im.naturalHeight,w=im.naturalWidth*s,x=-(w-480)*e;
+ pre(()=>{hctx.imageSmoothingEnabled=true;hctx.drawImage(im,Math.round(x*4)/4,0,w,352)})}
 async function townIntro(t,y0){
  const W=M().rows[0].length,fl=$('fade'),pk='P_'+G.map;closeMsg();
  if(art(pk)){
@@ -1058,17 +1066,17 @@ async function rater(){
  if(G.flags.boyGen&&once('raterGen')){await msg('峠の 将軍の 評価？／……星は ないみたいですね。／口コミが、ひとつも ないんです。／だれも、あの人に 関心がないんじゃないかな。','評価士');return}
  await msg('星を 増やしたければ、魔王でも 倒してきてください。','評価士');
 }
-const GLISTEN=['……え！？／……聞いてくれるんですか！？／…………／……300年前は、ここ、もっと にぎやか だったんですよ。','上に 確認しても、返事が ないんです。300年。／……明日こそは 返事が 来るかも しれない、と 思って、毎朝 ここに 立って きました。','となりの 門の 担当も、いつのまにか 来なく なりました。／ため息が 出るのも、しかたないと 思いません？／……ここ、よく ひびくんですよね。','……ふう。こんなに しゃべったの、ひさしぶりです。／……仕事なら、確認も 許可も いりますけどね。／でも、あなたが どこへ 行くかに、わたしの 許可は いらないみたいです。／……300年、気づきませんでしたけど。／……もう、大丈夫です。\nどうぞ 通って ください。'];
+const GLISTEN=['……え！？／……聞いてくれるんですか！？／…………／……この門は、上の 許可が ないと 通せない 決まりなんです。／わたしの 仕事は、上に 確認を とること。','……ただ、上に 確認しても、返事が ないんですよね。300年。／……明日こそは 返事が 来るかも しれない、と 思って、毎朝 ここに 立って きましたが……。','……でも、規則を 読みかえすと……、／「確認する こと」とは 書いてあるんですけど、／「返事を 待つ こと」とは、どこにも 書いてないんですよね……。','……確認は した。けど、返事は ない。／……なら、ここに いる わたしが 決めて いいような 気が して きました。／…………／……あなたが 通る ことに、わたしの 許可は 必要 ありません。／どうぞ、通って ください。'];
 async function gargoyle(){
  const GG='門番ガーゴイル';
  await msg('…………はぁ。',GG);
- await msg('あ、すみません。／……止まれ。ここから 先は、関係者以外 立入禁止だ。',GG);
+ await msg('あ、すみません。／……（せきばらい）／止まれ。ここから 先は、関係者以外 立入禁止だ。',GG);
  await show('通行証は？',GG);
  const a=await choose(['ある','ない']);
  await msg(a===0?'では、拝見……　って、持って ないじゃ ないですか。／……いや、いいんです。みなさん そう 言うので。':'ですよね。',GG);
  await msg('確認 いたしますので、少々 お待ちください。',GG);
- await msg('…………');
- await msg('……確認する 先が、もう 300年 返事を くれないんですけどね。／…………',GG);
+ await msg('…………',GG);
+ await msg('……確認する 先が、もう 300年 返事を くれないんですけどね。',GG);
  await show('本日の 受付は 終了しました。／……と、言う ことに なっているので。',GG);
  if(await choose(['押し通る','出直す'])!==0){await msg('またの お越しを。\n……たぶん、また 同じこと 言いますけど。',GG);return}
  const r=await battle('garg');
@@ -1131,14 +1139,18 @@ function musApply(){const k=MUS.want,fast=MUS.fast;MUS.fast=0;if(k===MUS.cur)ret
  if(k&&BGM[k])musPlay(musNext(avoid),k,fast?0:1200)}
 function bgm(k,fast){MUS.want=k||null;MUS.fast=fast?1:0;if(MUS.ok)musApply()}
 ['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{ac();sfxUnlock();if(!MUS.ok){musPool();MUS.ok=true;musApply()}},true));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)ac()});
-function mapMusic(){if(!G)return;const m=G.map;bgm({castle:'B02',town:'B03',town2:'B03',field:'B04',road:(G.flags.genGone&&!G.flags.maouDown)?null:'B04',pass:'WIND',cave:'B05',tower1:'B05',tower2:'B05',tower3:'B05',maou:'B07',stower:'B07',heiwa:'B15'}[m]||null)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(AC)ac();/* アプリを 切りかえて もどったとき、止まった 曲を 再開 */try{if(MUS.ok&&!MUS.mute&&MUS.el&&MUS.el.paused&&MUS.cur){const q=MUS.el.play();if(q)q.catch(()=>{})}}catch(e){}});
+function mapMusic(){if(!G)return;const m=G.map;bgm({castle:'B02',town:'B03',town2:'B03',field:'B04',road:(G.flags.genGone&&!G.flags.maouDown)?null:'B04',pass:G.flags.genGone?null:'WIND',cave:'B05',tower1:'B05',tower2:'B05',tower3:'B05',maou:'B07',stower:'B07',heiwa:'B15'}[m]||null)}
 
 /* ================= 次元・場面 ================= */
 let sceneFn=null,skipCred=false,CRED=[],credY=0;
 function piron(){sfx('piron')}
 function zaza(dur=.7){sfx('zaza')}
 function setScene(f){sceneFn=f;mode='scene'}
+/* セリフの 窓を ゆっくり 消す */
+async function msgFadeOut(ms=1400){mbox.style.transition=RM?'none':`opacity ${ms}ms ease`;mbox.style.opacity='0';await wait(RM?0:ms+100);closeMsg();mbox.style.transition='';mbox.style.opacity=''}
+/* 白く ふわっと 切りかえる */
+async function whiteFade(fn,ms=1500){const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':`opacity ${ms}ms ease-in-out`;reflow(fl);fl.classList.add('on');await wait(RM?0:ms+80);fn();stat();await wait(RM?0:350);fl.classList.remove('on');await wait(RM?0:ms+80);fl.classList.remove('white');fl.style.transition=''}
 async function fadeTo(fn){$('fade').classList.add('on');await wait(600);fn();stat();await wait(150);$('fade').classList.remove('on');await wait(480)}
 const livKey=b=>b+(G.g==='f'?'_f':'_m');
 function livScene(k,v,gray=false){usePic(livKey(k),gray);if(!art(livKey(k)))roomFallback(v)}
@@ -1168,7 +1180,7 @@ async function dimUp(fn){ // 5次元→3次元：にじみが晴れて、色が�
 /* ボス戦への切りかえ：白く 3回 光って、画面が ぐるりと 吸いこまれる */
 function swoosh(){sfx('swoosh')}
 async function bossIn(fn,quiet){
- bgm(null,true);
+ if(MUS.want!=='WIND')bgm(null,true); /* 峠の風は、戦闘の 曲が はじまるまで 止めない */
  if(RM){await fadeTo(fn);if(!quiet)bgm('B08',true);return}
  const sc=$('screen'),fl=$('fade');swoosh();
  for(let i=0;i<3;i++){fl.style.transition='none';fl.classList.add('white','on');await wait(70);fl.classList.remove('on');await wait(110)}
@@ -1398,9 +1410,9 @@ async function general(){
  closeMsg();await glitch(1900);
  await msg('…………？');await msg('今、一瞬 どこかの 部屋が 見えた。');await msg('……気がした。');
  G.flags.loss1=1;
- closeMsg();bgm(null);{const fl=$('fade');fl.style.transition=RM?'none':'opacity 1.5s ease';fl.classList.add('on');await wait(RM?0:1600);
-  endFight();setPic(null);mode='map';G.map='town2';G.x=14;G.y=5;G.dir='U';placeFollower();stat();await wait(RM?0:2500);
-  fl.style.transition=RM?'none':'opacity 1.5s ease';fl.classList.remove('on');await wait(RM?0:1600);fl.style.transition=''}
+ closeMsg();bgm(null);{const fl=$('fade'),tp=document.querySelector('.top');fl.style.transition=RM?'none':'opacity 1.5s ease';fl.classList.add('on');if(tp)tp.classList.add('locoff');await wait(RM?0:1600);
+  endFight();setPic(null);mode='map';G.map='town2';G.x=14;G.y=5;G.dir='U';placeFollower();await wait(RM?0:3800);
+  stat();if(tp)tp.classList.remove('locoff');fl.style.transition=RM?'none':'opacity 1.5s ease';fl.classList.remove('on');await wait(RM?0:1600);fl.style.transition=''}
  mapMusic();save();
  await msg('気がつくと、宿屋の ベッドの 上に いた。');
  await msg('……峠で 倒れてたって。／運んでもらったのよ。',MAKO);
@@ -1409,13 +1421,14 @@ async function general(){
 async function general3(){
  bgm('WIND');
  await msg('また 来たのか……。',GEN);
- await msg('お前は この戦いから 外れろ、と 言っているだろう。',GEN,'このままだと 倒れるんじゃないか……。');
+ await msg('お前は この戦いから 外れろ、と 言っているだろう。',GEN);
  closeMsg();await bossIn(()=>fightScene('gen',{gk:'genScar'}));
  let stg=0,i=0;
  const SAY=[['……今のお前では 無理だ。下がれ。','……しばらく 案件から 外そうと 思う。'],['聞こえなかったか。下がれと 言っている。','……うまく 言える 気が しない。']];
  for(;;){
   await show(`${G.name}は どうする？`);
-  const c=await choose(['たたかう','どうぐ',['ようすを みる','たずねる','たずねる','わりばしを おさめる'][stg]]);
+  /* 最初は［たたかう／どうぐ］だけ。一度 戦って 4次元の 声が 出てから「ようすを みる」が 増える */
+  const c=await choose(i===0&&stg===0?['たたかう','どうぐ']:['たたかう','どうぐ',['ようすを みる','たずねる','たずねる','わりばしを おさめる'][stg]]);
   if(c<2){await msg(genAct(c));const s=SAY[i++%2];await msg(s[0],GEN,s[1]);continue}
   if(stg===0){stg=1;foe.gk='genBack';foe.shadow=now;
    await msg('将軍は、{名前}が 攻撃して こない ようすを 確かめると、{名前}に 背を 向けた。');
@@ -1429,7 +1442,7 @@ async function general3(){
    await msg('……お前が 倒れたら、困る 者が いるだろう。',GEN,'{わたし/おれ}に できることは なにか ないんだろうか……。');continue}
   if(stg===2){stg=3;
    await msg('でも……。／めいわくを かけているんじゃ……。','{名前}','',1);
-   await msg('お前は もう、十分 がんばった。\nもう 無理するな。',GEN,'あいつ、最近 顔色が 悪いんだ。夜中にも メールが 来るし……。');
+   await msg('お前は もう、十分 がんばった。\nもう 無理するな。',GEN,'このままだと 倒れるんじゃないか……。');
    await msg('あとは おれに 任せて、今は 休め。',GEN);continue}
   break;
  }
@@ -1463,11 +1476,12 @@ async function room(L){
  }else{
   if(first){
    piron();
-   await seq(['（ピロン）／スマホに 通知。\n「明日 朝イチで 資料 直しといて」　― 部長','夜11時。リビングの ソファ。','4月に、部長が 変わった。','会議で 自分が 出した 企画は、／次の 週には 部長が 出した 企画に なっていた。','「こんなことも できないのか」／みんなの 前で 言われた。','「お前の 代わりは いくらでも いる」','……しかたない。','……自分が 成果を 出せていないからだ。','…………']);
+   await seq(['（ピロン）／スマホに 通知。\n「明日 朝イチで 資料 直しといて」　― 部長','夜11時。リビングの ソファ。','4月に、部長が 変わった。','会議で 自分が 出した 企画は、／次の 週には 部長が 出した 企画に なっていた。','「こんなことも できないのか」／みんなの 前で 言われた。','「お前の 代わりは いくらでも いる」','…………','……しかたない。','……自分が 成果を 出せていないからだ。','…………']);
    await show('テーブルの 上に、／また あの ノートが おいてある。');
   }else{zaza();await show('（ザザ……）\nまた、この ソファ。')}
  }
  await choose(['ノートを ひらく']);
+ if(first)await msgFadeOut(1400); /* 「ノートが おいてある」が ゆっくり 消えてから ノートへ */
  NOTE_ALIEN=0;await fadeTo(()=>{setPic(null);NOTE=[];setScene(sceneNote)});
  await msg('白い ページに、ゆっくりと ことばが 浮かびあがっていく。');
  await noteWrite(NOTE_TXT[L]);
@@ -1551,7 +1565,7 @@ async function timeline(L){
 const TL3=[
  {k:'a',time:'会議室',d:'{名前}の 企画を、部長が 役員に 見せている。／{名前}は、そのようすを うしろで だまって 見ている。',big:'…………／……自分の 仕事が、みとめられた って ことじゃないか。／大丈夫。／また 次 評価してもらえば いい。',small:'……自分が がんばって 考えた 企画なのに……。'},
  {k:'b',time:'みんなの 前',d:'こんなことも できないのか。',dw:'部長',d2:'まわりの 人は、こちらを 見ないように していた。',big:'……自分が ダメだから、怒られるんだ。／……もっと がんばらないと……。',small:'……なんで こんな 目に あわなきゃ いけないんだろう……。'},
- {k:'c',time:'夜中の リビング',d:'夜中の 1時。資料を 直している。',big:'……まだ 足りない。／……もう少し。／……もっと がんばらないと……。',small:'……もう、疲れた……。ぜんぶ 投げだしたい。／なんで こんなに がんばってるん だっけ……。'},
+ {k:'c',time:'夜中の リビング',d:'夜中の 1時。資料を 直している。',big:'……まだ 足りない。／……もう少し。／……もっと がんばらないと……。',small:'……もう、疲れた……。ぜんぶ 投げだしたい。',big2:'……みんなに 認めて もらわないと……。',small2:'……なんで こんなに がんばってるん だっけ……。'},
  {k:'d',time:'朝の 玄関',d:'青い ストラップを、首に かける。',big:'行かなきゃ。',small:'……行きたく ない……。',big2:'でも、行かなきゃ……。\nみんなに 迷惑を かけてしまう……。',small2:'……でも、行きたく ない……。'}];
 TLCOL['3a']=TLCOL['3b']=TLCOL['3c']=TLCOL['3d']=['#5a5a60','#2a2a30'];
 async function room3(){
@@ -1584,6 +1598,7 @@ async function room3(){
   }
  }
  closeMsg();
+ G.flags.room3=1;save(); /* 「つづきから」は 魔王（2回目）から */
 }
 /* へいわな くに：5次元の「棚の 別のノート」から行く、何も起きない村 */
 async function farmSeed(){await msg('{名前}は 畑に たねを まいた。\n……芽が 出るのは 3日後らしい。')}
@@ -1622,7 +1637,7 @@ async function maou1(){
  await msg('見上げるほど 大きくて、威圧感を 感じる。／頑丈な 鎧。\nつけいる すきも なさそうだ……。');
  await msg('よくぞ 来た、{名前}よ。',MW);
  await msg('我を 倒しに 来たのだろう？',MW);
- await msg('我さえ いなければ、すべて うまくいく。\n……そう 思って、ここまで 来たのだろう？',MW);
+ await msg('我さえ いなければ、すべて うまくいく。\nそう 思って、ここまで 来たのだろう？',MW);
  await msg('思うように いかない ことも、ぜんぶ、我の せいだと 思っているのだろう？',MW);
  await msg('我は、お前が うまく いかない 理由だ。／……そういう ことに しておけば いい。',MW);
  await msg('……敵が いる 方が、楽だからな……。',MW);
@@ -1635,9 +1650,9 @@ async function maou1(){
   if(st===3){
    const c=await choose(['たたかう','みみを すませる']);
    if(c===0){await msg('黒い影は そこに じっとしたまま 動かない。');continue}
-   if(ear===0){await msg('{名前}は、じっと 耳を すませた。／……影の 奥で、小さな 声が 何か 言っている。');await msg('……こんな 自分でも、いいんだろうか……。',MW2);ear++;continue}
-   await msg('{名前}は、ふたたび じっと 耳を すませた。／……影の 奥で、小さな 声が まだ 何か 言っている。');
-   if(ear===1){await msg('……こんな 自分でも、ひつようと してくれる人は いるのだろうか……。',MW2);ear++;continue}
+   if(ear===0){await msg('{名前}は、じっと 耳を すませた。／……黒い影が、小さな 声で 何か 言っている。');await msg('……こんな ……でも……だろうか……。',MW2);ear++;continue}
+   if(ear===1){await msg('{名前}は、ふたたび じっと 耳を すませた。／……黒い影の 声が、少しずつ はっきりと 聞こえて きた。');await msg('……こんな 自分でも……ひつようと……くれる人は……だろうか……。',MW2);ear++;continue}
+   await msg('{名前}は、ふたたび じっと 耳を すませた。／……黒い影の 声が、はっきりと 聞こえて きた。');
    await msg('……でも、こんな 自分でも、いいのかも しれない……。',MW2);
    await msg('黒い 影から、ふと 力が ぬけた ような 気がした。／黒い 影が ほどけていく……。');
    closeMsg();bgm('B10');await unshade();
@@ -1653,8 +1668,15 @@ async function maou1(){
   const c=[0,2,4][await choose(opts)];
   if(c===3){await msg(`${G.name}は にげだした！`);endFight();return}
   if(c===4){foe.stage++;
-   if(foe.stage===1){await msg('{名前}は、となりを 見た。／小さな仲間が、じっと こちらを 見ている。');
-    let back=art('E3')?await showArt('E3','',true):null;
+   if(foe.stage===1){/* となりを 見た → 出ると同時に じわじわ暗く → 黒いまま → 消えてから 絵と いっしょに 次の 文 */
+    const fl=$('fade');fl.style.transition=RM?'none':'opacity 2.4s ease';reflow(fl);fl.classList.add('on');
+    await msg('{名前}は、となりを 見た。');
+    await msg('小さな仲間が、じっと こちらを 見ている。');
+    await msgFadeOut(1000);
+    let back=null;
+    if(art('E3')){const pm=mode,pf=sceneFn;LOCM=G.map;setScene(()=>usePic('E3'));pic.style.filter='';stat();await wait(RM?0:300);
+     back=async()=>{await fadeSlow(()=>{setPic(null);mode=pm;sceneFn=pf});LOCM=null;stat()}}
+    fl.style.transition=RM?'none':'opacity 1.4s ease';fl.classList.remove('on');setTimeout(()=>{fl.style.transition=''},RM?0:1500);
     await msg('小さな仲間が、{名前}の 胸の メダルを 指さしている。','','……{パパ/ママ}、がんばってる。');
     if(back)await back();
     await msg('……どこを 見ている？／敵は、ここだぞ。',MW);
@@ -1663,10 +1685,10 @@ async function maou1(){
    else if(foe.stage===2){await msg('{名前}は、窓の ほうを 見た。／すぐ となりに、宿屋の 灯りが 見える。');
     let back=art('E4')?await showArt('E4','blur(2.5px) brightness(.62) saturate(.75)'):null;
     await msg('窓の 中で、だれかが 動いた。');
-    await msg('……スープの においが した。\n……ような 気が する。');
+    await msg('……スープの においが した。\n……気が する。');
     if(back)await back();
     foe.shade=1;foe.shadeK=1;for(let a=1;a>=.6;a-=.04){foe.armA=a;foe.scale=.95-(1-a)*.15;await wait(60)}
-    await msg('ふたたび 前を 向くと、魔王の 鎧が うすく なっていた。／鎧の奥に、なにか 小さな ものが 見える。');await msg('……我が いないと、／困るんじゃ ないのか……？',MW)}
+    await msg('ふたたび 前を 向くと、魔王の 鎧が うすく なっていた。／鎧の奥に、なにか 黒い ものが 見える。');await msg('……我が いないと、／困るんじゃ ないのか……？',MW)}
    else{let back=art('E4')?await showArt('E4'):null;
     await msg('灯りの 中に、湯気の 立つ スープが 今度は はっきり 見えた。');
     await msg('……あの 灯りの 下で、だれかが 待っていて くれる ような 気がする。');
@@ -1675,7 +1697,7 @@ async function maou1(){
     const unarm=(async()=>{const a0=foe.armA,N=RM?1:80;for(let k=1;k<=N;k++){const e=k/N;foe.armA=a0*(1-e*e*(3-2*e));await wait(RM?0:60)}foe.armA=null;foe.armUp=0;foe.gk='small';foe.scale=1;foe.shade=1;foe.shadeK=1})();
     await msg('鎧は 溶けるように 消えていった。');
     await unarm;await wait(RM?0:400);foe.dust=0;
-    await msg('そこには 黒い影が のこっていた。');await msg('鎧の中に、ずっと いたようだ。');
+    await msg('そこには 黒い影 だけが のこっていた。');await msg('どうやら、鎧の中に ずっと いたようだ。');
     await msg('黒い影から 何か 声が 聞こえる。')}
    continue}
   turn++;
@@ -1685,11 +1707,13 @@ async function maou1(){
   const r=Math.random();
   if(r<.1)await msg('何度でも 現れるぞ。／お前が 我を 必要と する かぎりな。',MW);
   else if(r<.2)await msg('我を 倒せば、すべて 解決する。……そう 思って いれば、ほかを 見なくて すむからな。',MW);
-  else if(r<.3)await msg('我を 見ている あいだは、自分を 見なくて いい。／……その ほうが 楽だろう？',MW);
+  else if(r<.3)await msg('我を 見ている あいだは、自分を 見なくて いいからな。／……その ほうが 楽だろう？',MW);
   else if(r<.5)await msg('魔王は こちらを にらんでいる。／……今にも 何か して きそうだ。');
   else await msg('魔王は 大きく 腕を ふりあげた。／……が、何も して こなかった。');
  }
  await msg('{名前}は、小さな いきものの となりに しゃがんでみた。／小さな いきものは、とても 小さかった。');
+ await msg('…………',MW3);
+ closeMsg();await wait(RM?0:500);
  await msg('……大きく ないと、だれも こわがってくれない。',MW3);
  await msg('……こわい 敵が いれば、{名前}は 戦って いられる。',MW3);
  await msg('戦って いれば、自分の ことを 見なくて すむ。',MW3);
@@ -1697,13 +1721,18 @@ async function maou1(){
  await msg('……{名前}を 守っている つもりだった……。／でも、本当は自分が 否定されるのが、こわかっただけ なのかも しれない……。',MW3);
  await msg('……否定されると、思いこんでいただけ なのかも しれない……。',MW3);
  await msg('…………',MW3);
+ closeMsg();await wait(RM?0:1200);
  const fadeC=(async()=>{const N=RM?1:70;for(let k=1;k<=N;k++){foe.fadeA=1-k/N;await wait(RM?0:50)}foe.hideFoe=1;foe.fadeA=null})();
  await msg('小さな いきものは、{名前}の マントの すそに そっと もぐりこんだ。／……ほんのり あたたかかった。');
  await fadeC;
+ closeMsg();await wait(RM?0:1400);
  await msg('魔王城が、しずかに なった。／…………／……いつの日か また 魔王が 大きく なる ことも、あるのかも しれない。／……その ときは、また こうして 話が できるだろうか。');
- endFight();G.flags.maouDown=1;await afterBattle();
- G.flags.smallCastles=1;
- if(art('E1')){G.map='town2';G.x=19;G.y=6;G.dir='D';placeFollower();await fadeTo(()=>setScene(()=>usePic('E1')))}else{await toMap('town2',19,6,'D');await wait(700)}
+ /* マップを はさまずに、黒から そのまま ほしみの町（城を 出たところ）へ */
+ closeMsg();{const fl=$('fade');fl.style.transition=RM?'none':'opacity 1.4s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1500);
+  endFight();G.flags.maouDown=1;await afterBattle();closeMsg();
+  G.flags.smallCastles=1;
+  if(art('E1')){G.map='town2';G.x=19;G.y=6;G.dir='D';placeFollower();setScene(()=>usePic('E1'));stat();await wait(RM?0:500);fl.classList.remove('on');await wait(RM?0:1500);fl.style.transition=''}
+  else{fl.style.transition='';fl.classList.remove('on');await toMap('town2',19,6,'D');await wait(700)}}
  await msg('城を 出ると、ほかの 家の となりにも、小さな 黒い城が 建っているのが 見えた。');
  closeMsg();await wait(1400);
  return ending1();
@@ -1737,17 +1766,21 @@ async function ending1(){
  track('end_loop1');
  bgm(null);await dimDown(()=>{setScene(()=>livScene('A3','morning'))});bgm('B16');
  await seq(['ピピピ……　6時30分。','ソファで 眠っていたらしい。\n肩に、ひざ掛けが かかっていた。','ふと 見ると、テーブルの 上に、紙の メダルが 置いてある。']);
- if(art('E2'))await fadeTo(()=>setScene(()=>usePic('E2')));else setScene(()=>{livScene('A3','morning');drawMedal(170,50)});
+ closeMsg();
+ if(art('E2'))await whiteFade(()=>setScene(()=>usePic('E2')),1600);else setScene(()=>{livScene('A3','morning');drawMedal(170,50)});
  await msg('メダルの 横に、小さな メモがある。／「{パパ/ママ} がんばってるで しょう」');
- setScene(()=>livScene('A3','morning'));
- await seq(['気づいた マコトが、コーヒーを 置いてくれた。',['マコト','……今日くらい、早く 帰ってきたら。'],'部長から、メールが 届いた。',['部長','「しばらく 休め。話は それからだ」'],'いつもと 同じ 朝。','コーヒーは、いつもより 少し 熱かった。']);
+ closeMsg();await whiteFade(()=>setScene(()=>livScene('A3','morning')),1600);
+ await seq(['気づいた マコトが、コーヒーを 置いてくれた。',['マコト','……今日くらい、早く 帰ってきたら。'],'部長から、メールが 届いた。',['部長','「しばらく 休め。話は それからだ」'],1300,'いつもと 同じ 朝。','コーヒーは、いつもより 少し 熱かった。']);
+ closeMsg();await wait(RM?0:1500);
  await voice5(['みてくれている ひとが、ちゃんと いた。','そのことに 気づいていなかった。','見ていなかったのは、自分の ほうだったのかも しれない。']);
+ await wait(RM?0:1500);
  await msg('……今日は、少し 早く 帰ろう。');
  await credits('ほんとうは やさしかった 世界');
  bgm(null);setScene(sceneBlack);await wait(900);
  piron();
  await msg('（ピロン）／社内メール。／「4月1日付　組織変更の お知らせ」');
  await msg('…………／魔王が 復活した。');
+ closeMsg();await wait(RM?0:1800);
  return startLoop2();
 }
 
@@ -1795,7 +1828,7 @@ async function tower1(){
  await show('……で、成果は？',MONO);
  await himeAsk(true);
  await msg('お前の 代わりは、いくらでも いるんだぞ。',MONO);
- await msg('逆らうな。','？？？');
+ await msg('逆らうな。',MQ);
  await msg('という 声が、聞こえた 気が した。');
  const V=['この 場所から 離れたら、お前の 評価が 下がるぞ。','まだまだだ。がまん しろ。','お前が 足りないからだ。'];
  for(let i=0;i<3;i++){
@@ -1805,7 +1838,7 @@ async function tower1(){
   let dm=measure();
   await msg(`ものさし将軍の こうげき！／ものさしで 測られた。\n{名前}の 心に ${dm}の ダメージ。`);
   if(Math.random()<.4)await msg('足りない。',MONO);
-  await msg(V[i],'？？？');
+  await msg(V[i],MQ);
  }
  G.flags.s1=1;
  closeMsg();await glitch(600);await wait(200);await glitch(1600);endFight();
@@ -1819,7 +1852,7 @@ async function tower2(){
  await show('……で、成果は？',MONO);
  await himeAsk(false);
  await msg('お前の 代わりは、いくらでも いるんだからな。',MONO,'……あの 部長は、だれにでも ああだから。');
- await msg('逆らうな。','？？？','……つぶれないと いいけど……。');
+ await msg('逆らうな。',MQ,'……つぶれないと いいけど……。');
  await note();
  let looked=0;
  for(;;){
@@ -1832,7 +1865,7 @@ async function tower2(){
    await msg(`ものさし将軍の こうげき！／ものさしで 測られた。\n{名前}の 心に ${dm}の ダメージ。`);
    await msg('足りない。',MONO,'……そんなに 無理して、続けなくても いいんだ{よ/からな}……。');
    await note();
-   await msg('この 場所から 離れたら、お前の 評価が 下がるぞ。','？？？','{名前}が {名前}で いてくれたら、それで いいんだから……。');
+   await msg('この 場所から 離れたら、お前の 評価が 下がるぞ。',MQ,'{名前}が {名前}で いてくれたら、それで いいんだから……。');
    await note();
    continue;
   }
@@ -1847,6 +1880,7 @@ async function tower2(){
    await msg('……塔を 出ても、ちゃんと 笑えてる 人も いるんだ……。','{名前}');
    foe.look=2;foe.ha=0;closeMsg();await wait(RM?0:2600);
    await msg('写真の となりには、いつのまにか フードの人が 立っていた。／……よく 見ると、わきにある 通路を 指さしている。');
+   await msg('…………？','{名前}');
    await msg('……抜け道？','{名前}');
    await msg('……フードの人は、ずっと そこを 指さしていた ような 気がする……。');
    await show('……この 通路も、ずっと そこに あったのかも しれない。');
@@ -1859,6 +1893,7 @@ async function tower2(){
  foe.hideFoe=0;foe.look=0;foe.hoodT=0;
  await msg('待て！／どこに 行くんだ！／ここを 出て、ほかで 通用すると 思っているのか！？',MONO);
  await msg('お前の 代わりは、いくらでも いるんだぞ！？',MONO,'{名前}が {名前}で いてくれたら、それで いいんだから……。');
+ await msg('…………','{名前}');
  await msg('……自分が いなくても、ここは 回る。／……それで いいのかも しれない。','{名前}');
  closeMsg();{const fl=$('fade');fl.classList.remove('white');fl.style.transition=RM?'none':'opacity 1.6s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1800)}
  await msg('将軍の 声を ふりきって、通路の奥へと 進んでいく。');await msg('将軍の 声が、どんどん 遠ざかっていく。');
@@ -1874,8 +1909,9 @@ async function tower2(){
 /* 家のとなりの小さな塔：2周目の魔王 */
 function stowerBg(){
  const st=foe.st||{};
- const sb=art(st.spring&&art('B_stower2')?'B_stower2':'B_stower');if(sb){bgImg(sb);const mi=art('C_mirror');
-  if(!st.gone&&st.mir&&mi)pre(()=>{hctx.save();hctx.beginPath();hctx.ellipse(377.5,71,23,42,0,0,7);hctx.clip();hctx.imageSmoothingEnabled=true;hctx.drawImage(mi,354,29,47,84);hctx.restore()});return}
+ const m3=!st.spring&&!st.gone&&st.mir&&art('B_stower3'); /* 鏡の くもりが 晴れたあとは、鏡の中に 魔王が いる 背景 */
+ const sb=art(st.spring&&art('B_stower2')?'B_stower2':m3?'B_stower3':'B_stower');if(sb){bgImg(sb);const mi=art('C_mirror');
+  if(!m3&&!st.gone&&st.mir&&mi)pre(()=>{hctx.save();hctx.beginPath();hctx.ellipse(377.5,71,23,42,0,0,7);hctx.clip();hctx.imageSmoothingEnabled=true;hctx.drawImage(mi,354,29,47,84);hctx.restore()});return}
  fr(0,0,480,240,'#3a3e4c');fr(0,240,480,112,'#2a2c36');
  // 窓
  const open=st.open,spring=st.spring;
@@ -1891,7 +1927,7 @@ function stowerBg(){
 }
 function stowerFg(){
  const st=foe.st||{};
- if(st.light||st.glowA){const a=st.light?Math.max(.8,st.glowA||1):st.glowA,r=40+40*a,pul=1+.06*Math.sin(now/300);hi(()=>{hctx.save();const g=hctx.createRadialGradient(240,170,2,240,170,r*pul);g.addColorStop(0,`rgba(255,236,180,${.95*a})`);g.addColorStop(.4,`rgba(255,220,150,${.5*a})`);g.addColorStop(1,'rgba(255,220,150,0)');hctx.fillStyle=g;hctx.fillRect(0,0,480,352);hctx.restore()});if(st.light)circ(240,170,10,'#fff6d8')}
+ if(st.light||st.glowA){const a=st.light?Math.max(.8,st.glowA||1):st.glowA,r=40+40*a,pul=1+.06*Math.sin(now/300);hi(()=>{hctx.save();const g=hctx.createRadialGradient(240,170,2,240,170,r*pul);g.addColorStop(0,`rgba(255,236,180,${.95*a})`);g.addColorStop(.4,`rgba(255,220,150,${.5*a})`);g.addColorStop(1,'rgba(255,220,150,0)');hctx.fillStyle=g;hctx.fillRect(0,0,480,352);hctx.restore()});if(st.light)hi(()=>{hctx.save();hctx.fillStyle='#fff6d8';hctx.beginPath();hctx.arc(240,170,9,0,7);hctx.fill();hctx.restore()})}
  if(st.creature)drawFoe(st.kind?'smallKind':'small',176,236,5);
  if(st.hood){const im=art('hood_side'),a=st.hoodA??1;if(im)hi(()=>{hctx.save();hctx.globalAlpha=a;hctx.imageSmoothingEnabled=true;hctx.drawImage(im,(st.hoodX??270)-28,120,56,112);hctx.restore()});else drawWalk('hood',st.hoodX??270,166,'L',a,2)}
 }
@@ -1921,6 +1957,7 @@ async function maou2(from){
    const c=await choose(['たたかう','どうぐ']);
    if(c===0)await msg('{名前}の こうげき！／……魔王は びくとも しない。','',DARE[d]);
    else{const r=await battleItem('maou2pre');if(r==='none')continue;if(omoiOn()){await follow(DARE[d],'v4',true);onKotoba(true)}}
+   if(d<2)await msg('…………',MW);
    await msg(MAOU3[d],MW);
    await msg(DROP[d]);d++;
   }
@@ -1937,7 +1974,7 @@ async function maou2(from){
   if(c===0)await msg('{名前}の こうげき！／……魔王は びくとも しない。');
   else if(c===1){const r=await battleItem('maou2');if(r==='none')continue;if(r==='ear')break}
   else{look++;
-   if(look===1)await msg('部屋の すみに、古い 鏡が ある。／……鏡の 中は、白く くもっていて よく 見えない。');
+   if(look===1)await msg('部屋の すみに、古い 鏡が ある。／鏡の 中は、白く くもっていて よく 見えない。');
    else if(look===2)await msg('鏡の ほうから、かすかに 声が する。／……が、魔王の 大きな 声に かき消されて、聞きとれない。');
    else{st.hoodX=372;st.hoodA=0;await fadeHood(.5,1000);
     await msg('ふと 見ると、鏡の そばに フードの人が 立っているのが 見えた。／鏡を 見て、それから、両手で そっと 自分の 耳を ふさいでみせる。');
@@ -1954,9 +1991,13 @@ async function maou2(from){
  await msg('声は、鏡の ほうから 聞こえている ようだ。');
  /* 5次元の ことばを 手に入れたあと：鏡の くもりが すうっと 晴れて、中の 姿が 見える */
  {const fl=$('fade'),fog=$('fog'),hasM=!!art('D_mirror');
-  if(hasM){fl.classList.add('on');await wait(RM?0:450);mode='scene';sceneFn=()=>usePic('D_mirror');fog.style.transition='none';fog.classList.add('on');reflow(fog);fl.classList.remove('on');await wait(RM?0:700)}
-  st.mir=1;fog.style.transition=RM?'none':'opacity 3.4s ease-in-out';fog.classList.remove('on');
-  await msg('くもりが、すうっと 晴れていく。');
+  /* 白く なっていくのと いっしょに 文字も 消える → 真っ白の 中で「くもりが…」→ そこから 少しずつ 見えてくる */
+  if(hasM){mbox.style.transition=fl.style.transition=RM?'none':'opacity 2s ease';fl.classList.add('white');reflow(fl);fl.classList.add('on');mbox.style.opacity='0';await wait(RM?0:2100);closeMsg();mbox.style.transition='';mbox.style.opacity='';
+   mode='scene';sceneFn=()=>usePic('D_mirror');fog.style.transition='none';fog.classList.add('on');reflow(fog);st.mir=1;await wait(RM?0:500);
+   await msg('くもりが、すうっと 晴れていく。');closeMsg();
+   fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.remove('on');fog.style.transition=RM?'none':'opacity 4.2s ease-in-out';fog.classList.remove('on');await wait(RM?0:4400);fl.classList.remove('white');fl.style.transition=''}
+  else{st.mir=1;fog.style.transition=RM?'none':'opacity 3.4s ease-in-out';fog.classList.remove('on');
+   await msg('くもりが、すうっと 晴れていく。')}
   await msg('よく 見ると、鏡の 中で、魔王が ひざを かかえて うずくまっている すがたが 見えた。');
   if(hasM){fl.classList.add('on');await wait(RM?0:450);setPic(null);mode='battle';fl.classList.remove('on');await wait(RM?0:300)}
   fog.style.transition=''}
@@ -1982,13 +2023,13 @@ async function maou2(from){
   onKotoba();break;
  }
  await say('評価よりも、大切に したい ものが ある。');G.hide.g=1;stat();hideFx();sz(.86);
+ await msg('魔王の 声が、また 少し 小さく なった。');
  await SH('みとめてもらわないと。',MW);await K('みとめてもらえるように します。','みとめられなくても、ここに いていい。');
  await say('みとめられなくても、ここに いていい。');G.hide.loc=1;stat();hideFx();sz(.84);gkTo('maou2round');
  await msg('魔王の 角が、まるく なった。');
- await msg('……となりで、フードの人が 少し 動いた 気が した。');
  await SH('評価が 下がったら、お前は 終わりだ。',MW);await K('評価、上げてみせます。','どんな 評価も、自分を 傷つける ことは できない。');
  await say('どんな 評価も、自分を 傷つける ことは できない。');sz(.8);
- await msg('魔王の 声が、また 少し 小さく なった。');
+ await msg('……となりで、フードの人が 少し 動いた 気が した。');
  await SH('うまく いかないのは、お前が ダメ だからだ。',MW);await K('……自分が ダメだからです。','うまく いかない 日も ある。あって いい。');
  await say('うまく いかない 日も ある。／あって いい。／うまく いかないから、自分が ダメ という ことには ならない。');G.hide.hp=1;stat();hideFx();gkTo('maou2nohorn');
  await msg('魔王の 角が、ぽろりと 落ちた。');
@@ -2005,12 +2046,14 @@ async function maou2(from){
  await msg('……がまん しないと、もっと 傷つく。／……だから、言ってきたんだ。／……傷ついて ほしくなかったから……。',MW);
  LAST=null;await K('……わかってる。もっと がまん する。','もしかして……守ってくれてた……？');
  await say('……もしかして……守ってくれてた……？');
+ await msg('…………',MW);
  await msg('……それが やくわりだと 思っていたから……。',MW);
  await say('…………／しらなかった……。／…………／……ありがとう。');
  await msg('魔王が、少し おどろいた 顔を した。');
+ await msg('…………',MW);
  await SH('……やさしく したら、もう がんばれなく なるぞ。',MW);await K('もっとがんばる。','……そうかもしれない。');
  await say('……そうかもしれない。／でも、大丈夫。／……もう 大丈夫だから。');
- gkTo('maou2tear');foe.scale=1.26;bgm('B10');
+ gkTo('maou2tear');bgm('B10');
  await msg('魔王の 顔が、くしゃりと ゆがんだ。\n……泣きだしそうな 顔だった。');
  const OWNS=['……ずっと そばに いてくれたんだね。','……守って くれてたんだね。','でも、これからは 自分のまま いってみるよ。'];let ow=0;
  const V=['しっかり しろ。','泣くな。'],RE=['魔王は、さらに 小さく ちぢこまった。','魔王は、声を 出さずに ふるえた。'];
@@ -2026,13 +2069,13 @@ async function maou2(from){
  }
  /* 魔王が 小さな 灯りに なる：ゆっくり、ふんわり */
  closeMsg();st.light=0;
- for(let k=0;k<=60;k++){const a=k/60;foe.scale=1.26-.5*a;st.glowA=a;await wait(RM?0:55)}
+ {const s0=foe.scale||.77;for(let k=0;k<=60;k++){const a=k/60;foe.scale=s0*(1-.4*a);st.glowA=a;await wait(RM?0:55)}}
  foe.hideFoe=1;st.light=1;st.gone=1;
  for(let k=0;k<=30;k++){st.glowA=1-k/30*.2;await wait(RM?0:50)}
  await msg('魔王の 肩から、力が ぬけた。／魔王は、手のひらくらいの 小さな 灯りに なった。');
  st.light=0;st.creature=0;st.glowA=0;
  closeMsg();await wait(RM?0:500);
- if(art('E5')){const fl=$('fade');fl.style.transition='none';fl.classList.add('white','on');reflow(fl);mode='scene';sceneFn=()=>usePic('E5');await wait(400);fl.style.transition='opacity 3.4s ease';fl.classList.remove('on');await wait(RM?0:3500);fl.classList.remove('white');fl.style.transition=''}
+ if(art('E5')){const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 2.6s ease-in-out';reflow(fl);fl.classList.add('on');await wait(RM?0:2700);mode='scene';sceneFn=()=>usePic('E5');await wait(RM?0:600);fl.style.transition='opacity 3.4s ease';fl.classList.remove('on');await wait(RM?0:3500);fl.classList.remove('white');fl.style.transition=''}
  await msg('灯りは、{名前}の 胸の あたりに、すっと おさまった。／……じんわりと あたたかかった。／……ずっと 前から いっしょに いた ような 気がする……。');
  if(art('E5')){setPic(null);mode='battle'}
  G.cape=1;
@@ -2040,32 +2083,36 @@ async function maou2(from){
  await msg('小さな 窓が ひらいて、あたたかな 風が 入ってきた。／{名前}は、大きく 息を すった。／……こんなに 深く 息を すったのは ひさしぶり かもしれない。');
  await msg('…………／ふと 画面の すみに目をやると、／ステータスを あらわしていた 数字が、／いつのまにか、ぜんぶ 消えている。');
  await msg('…………／それでも、{名前}は ここに いる。');
+ closeMsg();await wait(RM?0:1500);
  await msg('……ふと、魔王の 言っていた 言葉を 思い出した。');
  await msg('……あいつは、ずっと……／……すぐ となりに……？',ME);
- closeMsg();await wait(RM?0:900);
+ closeMsg();await wait(RM?0:2200);
  await show('');mbox.hidden=true;await choose(['となりを 見る']);
  const gk=k=>art(k+'_'+G.g)?k+'_'+G.g:k,toPic=async k=>{if(!art(gk(k)))return;await fadeTo(()=>{mode='scene';sceneFn=()=>usePic(gk(k))})};
  await msg('{名前}は、となりを 見た。');
  closeMsg();await wait(RM?0:500);
- await toPic('F1');
+ if(art(gk('F1')))await fadeSlow(()=>{mode='scene';sceneFn=()=>usePic(gk('F1'))},2000);
  await msg('フードの人が、すぐ そこに 立っていた。／フードの人が、フードを ゆっくりと 外していく……。');
  G.flags.reveal=1;G.hood=0;
  if(art(gk('F2'))){closeMsg();const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 1.8s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1900);mode='scene';sceneFn=()=>usePic(gk('F2'));await wait(RM?0:500);fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.remove('on');await wait(RM?0:2500);fl.classList.remove('white');fl.style.transition=''}
  await msg('…………／そこに いたのは、{名前} だった。／楽しそうに、声をたてて 笑っていた。');
+ closeMsg();await wait(RM?0:1400);
  await msg('……王さまの 言葉を、思い出した。／「姫が さらわれた。姫が おらねば、この国に 価値は ない」');
+ closeMsg();await wait(RM?0:1400);
  await msg('…………');
  await msg('……さらわれた 姫は、ずっと、すぐ 近くに いた。／それは、評価を 気にする 前の、{名前} だった。');
  /* 記憶のかけら：ゆっくり 浮かんで、ゆっくり 消える */
- {const mk=gk('memory');if(art(mk)){closeMsg();const fl=$('fade');fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.add('white','on');await wait(RM?0:2500);mode='scene';sceneFn=()=>usePic(mk);fl.style.transition=RM?'none':'opacity 3s ease';fl.classList.remove('on');await wait(RM?0:3100);fl.classList.remove('white');fl.style.transition=''}}
+ {const mk=gk('memory');if(art(mk)){closeMsg();const fl=$('fade');fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.add('white','on');await wait(RM?0:2500);mode='scene';sceneFn=()=>usePic(mk);await wait(RM?0:700);fl.style.transition=RM?'none':'opacity 3s ease';fl.classList.remove('on');await wait(RM?0:3100);fl.classList.remove('white');fl.style.transition=''}}
  await msg('急に、たくさんの 記憶が よみがえってきた。／どれも、楽しく 笑っていた ときの 記憶だ。');
+ closeMsg();await wait(RM?0:1600);
  await msg('…………／……どうして 忘れていたんだろう。／……こんなに 大切なもの ばかりだったのに……。');
  closeMsg();{const fl=$('fade');fl.style.transition=RM?'none':'opacity 2.6s ease';fl.classList.add('on');await wait(RM?0:2700);await wait(RM?0:1200)}
  st.spring=1;G.flags.merged=1;
  if(art(gk('F3'))){mode='scene';sceneFn=()=>usePic(gk('F3'))}
  {const fl=$('fade');fl.style.transition=RM?'none':'opacity 2s ease';fl.classList.remove('on');await wait(RM?0:2100);fl.style.transition=''}
- await msg('フードの人は、／{名前}の 胸に 手を 当てると、／{名前}の 中に もどっていった。');
+ await msg('フードの人は、／{名前}の 胸に 手を 当てると、／{名前}の 中に しずかに もどっていった。');
  closeMsg();await wait(RM?0:700);
- await voice5(['がんばっていた 自分も、','にげたかった 自分も、','こわかった 自分も、','ぜんぶ 自分だった。','その 自分のまま、ここに いていい。','そう いってくれた ような 気がした。','ここまでの 道は、ぜんぶ、ここに 来るための 道だった のかもしれない……。']);
+ await voice5(['がんばっていた 自分も、','にげたかった 自分も、','こわかった 自分も、','ぜんぶ 自分だった。','その 自分のまま、ここに いていい。','そう いってくれた ような 気がした。','……ここまでの 道は、ぜんぶ、ここに 来るための 道だった のかもしれない……。']);
  await toPic('F4');
  await msg('首の 青い ストラップが、するりと 外れた。');
  delete G.items['青いストラップ'];
@@ -2079,8 +2126,8 @@ async function maou2(from){
 }
 /* 5次元の声：白い字は 出さず、上から 白金色で ゆっくり（1行ずつ、次の画面へ） */
 async function voice5(lines){
- mbox.hidden=false;setFace(null);mwho.hidden=true;mura.hidden=true;mtx.textContent='';mtx.classList.add('v5');
- for(const l of lines){ui.typing=true;ui.skip=false;const t=T(l);for(let q=1;q<=t.length;q++){if(ui.skip||RM)break;mtx.textContent=t.slice(0,q);await wait(90)}mtx.textContent=t;ui.typing=false;await press1()}
+ mbox.hidden=false;setFace(null);mwho.hidden=true;mura.hidden=true;mtx.textContent='';mtx.classList.remove('dim');mtx.classList.add('v5');
+ for(const l of lines){ui.typing=true;ui.skip=false;const t=T(l),t0=performance.now();for(let q=1;q<=t.length;q++){if(RM||(ui.skip&&performance.now()-t0>700))break;ui.skip=performance.now()-t0>700&&ui.skip;mtx.textContent=t.slice(0,q);await wait(90)}mtx.textContent=t;ui.typing=false;await press1()}
  mtx.classList.remove('v5');closeMsg();
 }
 /* 目が さめる 前：白い 光が ゆっくり ひろがり、しずかに 消えていく */
@@ -2092,9 +2139,9 @@ async function wakeFx(){
 }
 function chime(){sfx('chime')}
 /* 真エンドの朝：今日を どう するか選ぶ → スタッフロール → メッセージ */
-const AFTER=["さいごまで遊んでくれてありがとうございました。", "これは一つの物語ですが、\n私たちの身近にある世界\nかもしれません。", "私たちがみている世界には\nいろいろな見え方があります。", "自分の目線やあり方を変えたら、\n見えてくるものが変わることもあります。", "目の前のことで精一杯なときほど、\n目線を変えることは難しく、\nまた1人で変えることもとても難しいことです。", "でも、できないことではありません。", "そのことを知ってもらうきっかけを\n少しでも多くの人にお届けしたくて、\nこのゲームを作ってみました。", "このゲームは、|心理職が作りました。|心理職は、|このゲームの中の|ノートのような|役割と|言っても|いいかもしれません。", "つらい今から|抜け出したいと|思っている|人たちに、|抜け出す|きっかけを|見つける|お手伝いを|することが、|私たち|心理職の|仕事の一つです。", "あなた自身の|言葉に|もっと|耳を傾けて|みたくなったら、|それが|1人では|どうにも|むずかしいときは、|ぜひ|心理職に|話をしに|きてください。", "あなたに合った|心理職に|出会うことが|できれば、|新しい世界が、|きっと、|少しずつ|見えてきます。", "どうか、これからのあなたの人生が、\nあなたにとって楽しく自分らしい時間で、\nいっぱいになりますように。", "私たちは、\nあなたが話にきてくれるのを\nいつでもお待ちしています。"];
+const AFTER=["さいごまで遊んでくれてありがとうございました。", "これは一つの物語ですが、\n私たちの身近にある世界\nかもしれません。", "私たちがみている世界には\nいろいろな見え方があります。", "自分の目線やあり方を変えたら、\n見えてくるものが変わることもあります。", "目の前のことで精一杯なときほど、\n目線を変えることは難しく、\nまた1人で変えることもとても難しいことです。", "でも、できないことではありません。", "そのことを知ってもらうきっかけを\n少しでも多くの人にお届けしたくて、\nこのゲームを作ってみました。", "このゲームは、|心理職が作りました。|心理職は、|このゲームの中の|ノートのような|役割と|言っても|いいかもしれません。", "つらい今から|抜け出したいと|思っている|人たちに、|抜け出す|きっかけを|見つける|お手伝いを|することが、|私たち|心理職の|仕事の一つです。", "あなた自身の|言葉に|もっと|耳を傾けて|みたくなったら、|ぜひ|心理職に|話をしに|きてください。", "あなたに合った|心理職に|出会うことが|できれば、|新しい世界が、|きっと、|少しずつ|見えてきます。", "どうか、これからのあなたの人生が、\nあなたにとって楽しく自分らしい時間で、\nいっぱいになりますように。", "私たちは、\nあなたが話にきてくれるのを\nいつでもお待ちしています。"];
 async function trueMorning(){
- await msg('ノートを 閉じて、立ちあがる。');await show('……今日は、どうしよう。');
+ await msg('ノートを 閉じて、立ちあがる。');closeMsg();await wait(RM?0:1300);await show('……今日は、どうしよう。');
  const am=await choose(['マコトに 相談する','同期に 連絡する','会社に 休むと 連絡する']);
  track(['choice_makoto','choice_douki','choice_rest'][am]);
  const pk=k=>art(k+'_'+G.g)?k+'_'+G.g:null;
@@ -2103,9 +2150,9 @@ async function trueMorning(){
  if(am===0)await msg('……ちょっと、相談に のってもらえるかな……。','{名前}');
  for(const l of [['マコトは、だまって うなずいて、コーヒーを 2つ いれてくれた。'],['「……ちょっと、話 きいてもらえるかな？」\nと 送ってみた。／すぐに 返事が 来た。\n「おう。昼、行くか？」'],['「今日は、休みます。」']][am])await msg(l);
  const MADO=['窓の 外が、少し 明るく 見えた。','窓の 外が、少し 明るく 見えた。','電話を 切ると、窓の 外が、少し 明るく 見えた。'][am];
- if(hk!=='H0'&&art('H0')){closeMsg();const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 1.8s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1900);setScene(()=>usePic('H0'));await wait(RM?0:1500);fl.style.transition=RM?'none':'opacity 3s ease';fl.classList.remove('on');await wait(RM?0:3100);fl.classList.remove('white');fl.style.transition='';await wait(RM?0:600)}
- await wait(RM?0:700);
- {mbox.hidden=false;setFace(null);mwho.hidden=true;mura.hidden=true;mtx.textContent='';mnext.hidden=true;mbox.style.transition='none';mbox.style.opacity='1';await typeTo(mtx,T(MADO),RM?0:120);await press1();
+ if(hk!=='H0'&&art('H0')){closeMsg();const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 1.8s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1900);setScene(()=>usePic('H0'));await wait(RM?0:900);fl.style.transition=RM?'none':'opacity 2.4s ease';fl.classList.remove('on');await wait(RM?0:2450);fl.classList.remove('white');fl.style.transition=''}
+ await wait(RM?0:500); /* 絵が 出てから 一拍 */
+ {mbox.hidden=false;setFace(null);mwho.hidden=true;mura.hidden=true;mtx.textContent='';mnext.hidden=true;mbox.style.transition='none';mbox.style.opacity='1';await typeTo(mtx,T(MADO),RM?0:46);await press1();
   mbox.style.transition=RM?'none':'opacity 1.8s ease';mbox.style.opacity='0';await wait(RM?0:1900);closeMsg();mbox.style.transition='';mbox.style.opacity=''}
  await wait(RM?0:2600);
  {const fl=$('fade');fl.classList.remove('white');fl.style.transition=RM?'none':'opacity 2.8s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:3000);setScene(sceneBlack);fl.style.transition='none';fl.classList.remove('on');reflow(fl);fl.style.transition=''}
@@ -2217,11 +2264,17 @@ async function title(){
  }
  $('titleov').hidden=true;
  newGame();
- const nb=$('namebox'),inp=$('nameIn');inp.value='ユウキ';nb.hidden=false;inp.focus();inp.select();
- G.name=await new Promise(r=>{$('nameOk').onclick=()=>{const v=inp.value.trim().slice(0,6);r(v||'ユウキ')}});
- nb.hidden=true;inp.blur();
- await show('{名前}は……');
- G.g=await choose(['男性','女性'])===0?'m':'f';
+ const nb=$('namebox'),inp=$('nameIn');inp.value='ユウキ';
+ /* 性別の選択で「もどる」を押すと、名前の入力にもどる */
+ for(;;){
+  nb.hidden=false;inp.focus();inp.select();
+  G.name=await new Promise(r=>{$('nameOk').onclick=()=>{const v=inp.value.trim().slice(0,6);r(v||'ユウキ')}});
+  nb.hidden=true;inp.blur();inp.value=G.name;
+  await show('{名前}は……');
+  const gi=await choose(['男性','女性'],true);
+  if(gi<0){closeMsg();continue}
+  G.g=gi===0?'m':'f';break;
+ }
  closeMsg();mode='map';G.map='castle';G.x=6;G.y=4;G.dir='U';placeFollower();stat();mapMusic();
  $('fade').classList.add('on');await wait(300);$('fade').classList.remove('on');
  track('game_start');
