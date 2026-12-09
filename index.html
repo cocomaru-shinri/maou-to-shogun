@@ -1152,11 +1152,11 @@ function musNext(avoid){for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.poo
 function vfade(a,to,ms,end){const from=getVol(a),t0=performance.now(),tk=a._ft=(a._ft||0)+1;a._fading=to===0;const st=()=>{if(a._ft!==tk)return;const k=Math.min(1,(performance.now()-t0)/ms);setVol(a,Math.max(0,Math.min(1,from+(to-from)*k)));if(k<1)setTimeout(st,50);else{if(to===0)a._fading=false;if(end)end()}};st()}
 /* くり返し：終わりの 少し前で、別の audio に 頭から つなぐ（うまく いかなくても loop で くり返す） */
 function musWatch(a,k){a.ontimeupdate=()=>{if(a._x||MUS.cur!==k||MUS.el!==a||!a.duration||a.duration<20)return;if(a.duration-a.currentTime<2.2){a._x=1;const b=musNext();musPlay(b,k,1800,true);vfade(a,0,2000,()=>{a.pause();a.ontimeupdate=null})}}}
-function musPlay(a,k,inMs,cont){a.ontimeupdate=null;a._x=0;a._ft=(a._ft||0)+1;a._fading=false;try{a.pause()}catch(e){}setVol(a,0);if(!a.src||!a.src.endsWith(BGM[k])){a.src=BGM[k];try{a.load()}catch(e){}}a.loop=true;a.muted=!!MUS.mute;try{a.currentTime=0}catch(e){}MUS.el=a;musWatch(a,k);
- {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.then(()=>{if(MUS.el===a&&!a._fading&&getVol(a)<.01)vfade(a,MUS.vol,600)}).catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
+function musPlay(a,k,inMs,cont){a.ontimeupdate=null;a._x=0;a._ft=(a._ft||0)+1;a._fading=false;try{a.pause()}catch(e){}setVol(a,0);a.muted=true;if(!a.src||!a.src.endsWith(BGM[k])||a.currentTime>.05){a.src=BGM[k];try{a.load()}catch(e){}}a.loop=true;try{a.currentTime=0}catch(e){}MUS.el=a;musWatch(a,k);
+ {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.then(()=>{if(MUS.el===a&&!a._fading){a.muted=!!MUS.mute;if(getVol(a)<.01)vfade(a,MUS.vol,600)}}).catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
  if(MUS.mute)return; /* おと：なし の あいだは 鳴らさない（もどしたときに 鳴らす） */
  /* 前に 入っていた 曲が 一瞬 出ないように：鳴りはじめてから 音量を 上げる */
- const up=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute)setTimeout(()=>{if(MUS.el===a&&MUS.cur===k)vfade(a,MUS.vol,inMs||150)},90)};
+ const up=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute)setTimeout(()=>{if(MUS.el===a&&MUS.cur===k){a.muted=!!MUS.mute;vfade(a,MUS.vol,inMs||150)}},120)};
  const q=a.play();if(q)q.then(up).catch(()=>{});else up()}
 function musApply(){const k=MUS.want,fast=MUS.fast,slow=MUS.slow||0;MUS.fast=0;MUS.slow=0;if(k===MUS.cur)return;const old=MUS.el,avoid=old||MUS.lastStop;MUS.cur=k;MUS.el=null;if(old)MUS.lastStop=old;
  if(old){old.ontimeupdate=null;if(fast){old.pause()}else vfade(old,0,1200,()=>old.pause())}
@@ -1165,7 +1165,7 @@ function bgm(k,fast){MUS.want=k||null;MUS.fast=fast?1:0;if(MUS.ok)musApply()}
 ['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(!MUS.mute)ac();sfxUnlock();if(!MUS.ok){musPool();MUS.ok=true;musApply()}},true));
 /* 曲が 止まっていたら 立て直す：ブラウザを しまって もどったとき、電話や 通知で 止められたとき など */
 function musRevive(){try{if(!MUS.ok||MUS.mute||document.hidden)return;if(AC&&AC.state!=='running'&&AC.state!=='closed'){try{AC.resume()}catch(e){}}
- const a=MUS.el;if(a&&MUS.cur&&BGM[MUS.cur]){if(a.paused||a.ended){if(!a._fading&&getVol(a)<.01)setVol(a,MUS.vol);const q=a.play();if(q)q.catch(()=>{})}}}catch(e){}}
+ const a=MUS.el;if(a&&MUS.cur&&BGM[MUS.cur]){if(a.paused||a.ended){a.muted=!!MUS.mute;if(!a._fading&&getVol(a)<.01)setVol(a,MUS.vol);const q=a.play();if(q)q.catch(()=>{})}}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(AC)ac();setTimeout(musRevive,300);setTimeout(musRevive,1500)});
 window.addEventListener('pageshow',()=>{setTimeout(musRevive,300)});
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(MUS.ok)musRevive()},true));
@@ -1719,17 +1719,19 @@ async function maou1(){
     await msg('……どこを 見ている？／敵は、ここだぞ。',MW);
     closeMsg();await shrinkFx(1,.95,false);
     await msg('前を 向くと、魔王は さっきより 小さく 見えた。')}
-   else if(foe.stage===2){await msg('{名前}は、窓の ほうを 見た。／すぐ となりに、宿屋の灯りが 見える。');
+   else if(foe.stage===2){await msg('{名前}は、窓の ほうを 見た。');
+    await msgFadeOut(700); /* 文を 消してから、絵と いっしょに 次の文 */
     let back=art('E4')?await showArt('E4','blur(2.5px) brightness(.62) saturate(.75)'):null;
+    await msg('すぐ となりに、宿屋の灯りが 見える。');
     await msg('窓の中で、だれかが 動いた。');
     await msg('……スープの においが した。\n……気が する。');
-    if(back)await back();
+    if(back){const mf=msgFadeOut(1400);await back();await mf}else closeMsg();
     foe.shade=1;foe.shadeK=1;for(let a=1;a>=.6;a-=.04){foe.armA=a;foe.scale=.95-(1-a)*.15;await wait(60)}
     await msg('ふたたび 前を 向くと、魔王の鎧が うすく なっていた。／鎧の奥に、なにか 黒い ものが 見える。');await msg('……我が いないと、／困るんじゃ ないのか……？',MW)}
-   else{let back=art('E4')?await showArt('E4'):null;
+   else{closeMsg();let back=art('E4')?await showArt('E4'):null;
     await msg('灯りの 中に、湯気の立つ スープが 今度は はっきり 見えた。');
     await msg('……あの 灯りの 下で、だれかが 待っていて くれる ような 気がする。');
-    if(back)await back();
+    if(back){const mf=msgFadeOut(1400);await back();await mf}else closeMsg();
     await msg('ふたたび 前を 向くと、');
     const unarm=(async()=>{const a0=foe.armA,N=RM?1:80;for(let k=1;k<=N;k++){const e=k/N;foe.armA=a0*(1-e*e*(3-2*e));await wait(RM?0:60)}foe.armA=null;foe.armUp=0;foe.gk='small';foe.scale=1;foe.shade=1;foe.shadeK=1})();
     await msg('鎧は 溶けるように 消えていった。');
@@ -1764,7 +1766,7 @@ async function maou1(){
  const fadeC=(async()=>{const N=RM?1:70;for(let k=1;k<=N;k++){foe.fadeA=1-k/N;await wait(RM?0:50)}foe.hideFoe=1;foe.fadeA=null})();
  await msg('小さな いきものは、{名前}のマントの すそに そっと もぐりこんだ。／……ほんのり あたたかかった。');
  await fadeC;
- closeMsg();await wait(RM?0:1400);
+ closeMsg();await wait(RM?0:2400);
  await msg('魔王城が、しずかに なった。／…………／……いつの日か また 魔王が 大きく なる ことも、あるのかも しれない。／……その ときは、また こうして 話が できるだろうか。');
  /* マップを はさまずに、黒から そのまま ほしみの町（城を 出たところ）へ */
  closeMsg();{const fl=$('fade');fl.style.transition=RM?'none':'opacity 1.4s ease';reflow(fl);fl.classList.add('on');await wait(RM?0:1500);
