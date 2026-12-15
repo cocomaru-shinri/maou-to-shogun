@@ -619,12 +619,14 @@ let picDec=null;const picWait=()=>Promise.race([(async()=>{try{await picDec}catc
 function setPic(k,gray=false){picKey=k;picGray=gray;const im=k&&art(k);if(im){if(pic.getAttribute('src')!==im.src){pic.style.visibility='hidden';pic.onload=()=>{pic.style.visibility=''};pic.onerror=()=>{pic.style.visibility=''};pic.src=im.src;try{picDec=pic.decode().catch(()=>{})}catch(e){picDec=null}}pic.hidden=false;pic.classList.toggle('gray',!!gray)}else{pic.hidden=true;pic.removeAttribute('src')}}
 const usePic=(k,gray=false)=>{if(picKey!==k||picGray!==gray||(k&&art(k)&&pic.hidden))setPic(k,gray)};
 function render(){
+ try{
  ctx.clearRect(0,0,480,352);HQ=[];PRE=[];
  if(mode==='battle'){usePic(null);drawBattle()}
  else if(mode==='title')drawTitle();
  else if(mode==='scene'){sceneFn&&sceneFn()}
  else{usePic(null);drawMap()}
- hctx.clearRect(0,0,480,352);for(const f of PRE)f();hctx.imageSmoothingEnabled=false;hctx.drawImage(lo,0,0,480,352);for(const f of HQ)f();
+ }catch(e){console.error(e);ctx.globalAlpha=1}
+ try{hctx.clearRect(0,0,480,352);for(const f of PRE){try{f()}catch(e){console.error(e)}}hctx.imageSmoothingEnabled=false;hctx.drawImage(lo,0,0,480,352);for(const f of HQ){try{f()}catch(e){console.error(e)}}}catch(e){console.error(e)}
  mbox.classList.toggle('top',mode==='map'&&!!G&&(G.y-LASTC.y)>6.2);
  pic.classList.remove('up','up2');
 }
@@ -644,7 +646,7 @@ function drawMap(){
  for(const n of npcs())list.push({y:n.y,d:()=>{const nm=typeof n.spr==='function'?n.spr():n.spr;drawWalk(nm,(n.x-cx)*TS,(n.y-cy)*TS+(n.still?0:bob)*2,n.dir||'D')}});
  const fo=follower();if(fo&&!(G.fx===G.x&&G.fy===G.y))list.push({y:fy,d:()=>drawWalk(fo.name,(fx-cx)*TS,(fy-cy)*TS+(mv||fo.name==='hood'?0:bob)*2,fdir(),fo.a)});
  list.push({y:py,d:()=>drawWalk(heroName(),(px-cx)*TS,(py-cy)*TS-(mv&&t<.5?2:0),G.dir)});
- list.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
+ list.sort((a,b)=>a.y-b.y).forEach(o=>{try{o.d()}catch(e){console.error(e);ctx.globalAlpha=1}});
  if(m.tint){ctx.fillStyle=m.tint;ctx.fillRect(0,0,480,352)}
  if(G.loop===2&&!['tower1','tower2','tower3','stower'].includes(G.map)){ctx.fillStyle='rgba(200,215,255,.16)';ctx.fillRect(0,0,480,352);if(m.snow||G.map==='castle')for(let i=0;i<46;i++)fr((i*53+now/40*(1+i%3))%480,(i*97+now/25*(1+i%2))%352,2,2,'#fff')}
 }
@@ -2345,11 +2347,15 @@ async function title(){
 }
 
 /* ================= ループ ================= */
+/* 安全装置：描く途中で エラーが 出ても、画面の更新と 歩く操作が 止まらないように（次の こまで 描き直す） */
 function loop(t){
+ requestAnimationFrame(loop);
  now=t;
+ try{
  if(mv&&now-mv.t0>=140){mv=null;run(onStep)}
  if(mode==='map'&&!busy&&!mv&&held.length&&!ui.choice&&!ui.wait)tryMove(held[held.length-1]);
- render();requestAnimationFrame(loop);
+ }catch(e){console.error(e)}
+ render();
 }
 requestAnimationFrame(loop);
 (async()=>{busy=true;await wait(60);await title();busy=false;closeMsg();stat()})();
