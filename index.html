@@ -745,8 +745,7 @@ async function battle(key){
   if(key==='garg'){
    if(foe.turn>=4){res='tired';break}
    await msg(['規則ですので！','前例が ありませんので……！','……規則、です、ので……。'][foe.turn-1],'門番ガーゴイル');
-   if(foe.turn===1)await msg('ガーゴイルは、なにか 言いたそうに こちらを チラチラ 見ている。');
-   else if(foe.turn>=2&&!foe.grumbled){foe.grumbled=1;await msg('……規則って、だれが 読むんでしょうね。／300年、だれも 読みに 来ないのに……。','門番ガーゴイル')}
+   if(foe.turn>=2&&!foe.grumbled){foe.grumbled=1;await msg('……規則って、だれが 読むんでしょうね。／300年、だれも 読みに 来ないのに……。','門番ガーゴイル')}
   }else if(foe.say&&Math.random()<.35){await msg(pick(foe.say));continue}
   if(key==='garg'&&foe.turn===3){}
   else{let d=Math.max(1,Math.round(foe.at-def()/2+R(-1,2)));if(guard)d=Math.max(1,Math.floor(d/2));
@@ -754,6 +753,7 @@ async function battle(key){
    G.hp=Math.max(0,G.hp-d);stat();
    await msg(`${foe.name}の こうげき！\n${G.name}は ${d}のダメージを うけた！`)}
   if(G.hp<=0){res='lose';break}
+  if(key==='garg'&&foe.turn===1)await msg('ガーゴイルは、なにか 言いたそうに こちらを チラチラ 見ている。');
   if(G.flags.child&&G.loop===1&&Math.random()<.22){const h=Math.min(G.mhp-G.hp,R(3,5));if(h>0){G.hp+=h;stat();await msg(`小さな仲間が、うしろから そっと 背中を さすった。\nHPが ${h} 回復した。`)}}
  }
  if(res==='win'){
