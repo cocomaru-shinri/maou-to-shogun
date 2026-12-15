@@ -855,9 +855,10 @@ const NPC={
   {x:7,y:9,spr:'soldier',talk:async()=>{if(L1()&&!once('soldierR'))await msg('魔王を 倒したら、毎日 定時に 帰れるように なるんだって。','兵士');else if(L2())await msg('姫さま？／……お顔は 思い出せない。／けど、姫さまが いた ころは、朝礼が 少し 短かった 気が するんだ。','兵士');else await msg('魔王は どんな顔かって？／見たことは ない。／でも 口コミの評価は 星1つだ。','兵士')}}
  ],
  town:[
-  {x:12,y:1,spr:'soldier',talk:async()=>{await msg(L2()?'ようこそ、はじまりの町へ。／今年も、冬が 来た。':'ようこそ、はじまりの町へ。／……毎日 ここで 同じことを 言っている 気がする。','門番')}},
+  {x:12,y:1,spr:'soldier',talk:async()=>{await msg(L2()&&G.flags.passage?'おや。南から 帰ってきた 人は、めずらしい。':L2()?'ようこそ、はじまりの町へ。／今年も、冬が 来た。':'ようこそ、はじまりの町へ。／……毎日 ここで 同じことを 言っている 気がする。','門番')}},
   {x:5,y:3,spr:'shop',talk:shop},
   {x:19,y:3,spr:'master',talk:async()=>{
+   if(L2()&&G.flags.passage){await msg('おかえり。／……塔は、もう いいのか？','酒場のマスター');return}
    if(L2()){await msg('仲間？／今日は だれも 来てないね。／……うしろの 人は、お連れさん？','酒場のマスター');await lookBack('……？');await msg('……あれ？ 見まちがい かな。','酒場のマスター');await msg('まあいいや。／あの塔にいくのか？／気をつけてな。','酒場のマスター');return}
    G.flags.posted=1;
    await msg('いらっしゃい。仲間募集？ 貼り紙なら、もう 出しておいたよ。','酒場のマスター');
@@ -869,8 +870,9 @@ const NPC={
    G.flags.child=1;placeFollower();
    await msg('でも、勝手に ついてきた！／小さな仲間が くわわった。');
    await msg('名前を きいても、答えてくれない。')}},
-  {x:24,y:3,spr:'doki',cond:()=>L2()&&!G.flags.dokiLeft,talk:async()=>{
+  {x:24,y:3,spr:'doki',cond:()=>L2()&&(!G.flags.dokiLeft||G.flags.passage),talk:async()=>{
    const DK='酒場の客';
+   if(G.flags.passage){if(once('doki3'))await msg('……おう、{名前}。／……顔色、ちょっと ましに なったな。',DK);else await msg('……おれも、今日は 早く 帰って 寝るわ。',DK);return}
    if(G.flags.doki){await msg('……まあ、なんか あったら 言えよ。同期 なんだし。',DK);return}
    await msg('……あれ、{名前}？',DK);
    await msg('……まだ あの塔、登ってんの？',DK,'',1);
@@ -887,15 +889,17 @@ const NPC={
    G.flags.gyosha=1;
    await msg('御者は、あわてて 店を 出ていった。')}},
   {x:6,y:12,spr:'elder',talk:async()=>{
+   if(L2()&&G.flags.passage){await msg('小さな 塔か。……わしの 家の となりにも あるぞい。／ときどき、話を 聞きに いくんじゃ。','長老');return}
    if(L2()){const n=G.elder2=(G.elder2||0)+1;if(n===1)await msg('さがしものは、だいたい 近くに ある。／……メガネ とか な。','長老');else if(n===2){await msg('……うしろの 方にも、よろしくな。','長老');await lookBack('……？')}else await msg('姫か。……顔は とんと 思い出せんが、／よう 笑う子 じゃった ような 気が するのう。／……そういえば、さいきん だれも 笑わんのう。','長老');return}
    if(once('elder1')){await msg('わしも 若いころ、魔王を 倒したことが ある。','長老');await msg('……と、みんなが 言うておる。／わしは 覚えて おらんが。','長老')}
    else if(once('elder2'))await msg('わしの 魔王も、ときどき 大きく なることがあっての。／……そのときは、ちょっと 話を 聞いてやるんじゃ。','長老');
    else await msg('まわりの 声ばかり 聞いておると、自分の声を 忘れてしまうぞい。','長老')}},
   {x:21,y:12,spr:()=>spName(),talk:inn},
   {x:10,y:13,spr:'manB',cond:()=>L1(),talk:async()=>{await msg('南の洞窟には、門番が いるんだって。／通行証が ないと、通してもらえないらしいよ。／……通行証？／さぁ、どこで もらえるのかは、だれも 知らないんだけどね。','町の人')}},
-  {x:6,y:9,spr:'man',talk:async()=>{await msg(L2()?'町の南から、成果の塔 行きの 馬車が 出てるよ。':once('manSouth')?'南の洞窟を 抜けると、ほしみの町って ところに 出るんだ。／魔王の城は、その もっと 先に あるらしいよ。／……行った ことは ないけどね。':'朝に なると、みんな 同じ方向に 歩きだすんだ。','町の人')}},
-  {x:22,y:8,spr:'woman',talk:async()=>{await msg(L2()?'姫が いないと、この国には 価値が ないんですって。／……姫って、どんな 顔 だったかしら。／だれも 覚えて ないの。':once('woman1')?'あら 勇者さま。おしごと？／……あ、ちがった、冒険？ ごめんなさい。／……なんで まちがえたのかしら。':'魔王さえ いなく なれば、みんな もっと やさしく なるのにね。／……魔王を 見たことは ないけど。','町の人')}},
+  {x:6,y:9,spr:'man',talk:async()=>{await msg(L2()&&G.flags.passage?'あれ、塔から 帰ってきたの？／……帰ってきた人、はじめて 見たよ。':L2()?'町の南から、成果の塔 行きの 馬車が 出てるよ。':once('manSouth')?'南の洞窟を 抜けると、ほしみの町って ところに 出るんだ。／魔王の城は、その もっと 先に あるらしいよ。／……行った ことは ないけどね。':'朝に なると、みんな 同じ方向に 歩きだすんだ。','町の人')}},
+  {x:22,y:8,spr:'woman',talk:async()=>{await msg(L2()&&G.flags.passage?'宿屋の となりに、あんな 塔 あったかしら。／……ずっと あった 気も するけど。':L2()?'姫が いないと、この国には 価値が ないんですって。／……姫って、どんな 顔 だったかしら。／だれも 覚えて ないの。':once('woman1')?'あら 勇者さま。おしごと？／……あ、ちがった、冒険？ ごめんなさい。／……なんで まちがえたのかしら。':'魔王さえ いなく なれば、みんな もっと やさしく なるのにね。／……魔王を 見たことは ないけど。','町の人')}},
   {x:15,y:15,spr:'boy',talk:async()=>{
+   if(L2()&&G.flags.passage){await msg('その人、さっきより はっきり 見えるね。','男の子');return}
    if(L2()){if(once('boy2a')){await msg('ねえ、うしろの 人 だれ？／……ずっと、こっち 見てるよ。','男の子');await lookBack('……？')}else await msg('……もしかして、その人……。／……ううん、なんでもない。／……ほんとうの ことを いうと、怒られるもん。','男の子');return}
    await show('ねえねえ、勇者って、お休みの日 あるの？','男の子');
    const c=await choose(['ある','ない']);
@@ -1017,6 +1021,7 @@ const EXITFN={heiwaPath:async()=>{
  if(c===1)return heiwaEnd();
  G.x-=1;G.dir='L';placeFollower()},
  carriage:async()=>{
+ if(G.flags.passage){await msg('停留所に、張り紙が ある。／「本日の 運行は 終了しました」');G.y-=1;G.dir='U';placeFollower();return}
  if(!G.flags.doki){await msg('馬車の御者が いない。／……酒場に いるのかも しれない。');G.y-=1;G.dir='U';placeFollower();return}
  await msg('馬車に ゆられて、南へ。');closeMsg();bgm(null);
  {const fl=$('fade');fl.style.transition=RM?'none':'opacity 1.6s ease';fl.classList.add('on');await wait(RM?0:1700);if(!RM){sfx('hoof');await wait(4200)}
