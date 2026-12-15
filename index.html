@@ -1123,8 +1123,9 @@ async function gargoyle(){
 /* ================= 音楽 ================= */
 /* bgm('M03') で切りかえ（同じ曲なら続ける）。bgm(null) で消す。くり返しは、終わりの少し前から次を重ねてつなぐ */
 const BGM={};Object.defineProperty(BGM,'WIND',{get:()=>SFX.windloop||SILENT,enumerable:false});['B01','B02','B03','B04','B05','B06','B07','B08','B09','B10','B11','B12','B15','B16'].forEach(k=>BGM[k]='assets/bgm/'+k+'.mp3');
-/* ===== 効果音：はじめに 波形を 作って、ふつうの audio で 鳴らす（スマホのマナーモードでも 鳴るように） ===== */
-try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+/* ===== 効果音：はじめに 波形を 作って、ふつうの audio で 鳴らす ===== */
+/* iPhone：マナーモードのときは、曲も 効果音も いつも 鳴らさない（再開のしかたで 鳴ったり 鳴らなかったり しないように、そろえる） */
+try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 let AC=null;
 function ac(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;if(!AC){try{AC=new A()}catch(e){return null}}if(AC.state!=='running'){try{AC.resume()}catch(e){}}return AC}
 const SFX={},SFXP=[];let SFXI=0;
