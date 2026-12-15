@@ -298,6 +298,15 @@ function sprCanvas(grid,over={},key){
  if(key)SC[key]=c;return c;
 }
 const isHeroSpr=n=>n==='heroM'||n==='heroF';
+/* iPhone：メモリが 足りなくなると、ブラウザが 作りおきの 絵（canvas）を 消して しまう ことがある（主人公や 雪の地面が 消える）。
+   目じるしの 1ドットを 見張って、消えていたら 作りおきを 作り直す */
+const CANARY=document.createElement('canvas');CANARY.width=CANARY.height=1;
+function canaryFill(){try{const x=CANARY.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1,1)}catch(e){}}
+canaryFill();
+function canvasCheck(){try{const d=CANARY.getContext('2d').getImageData(0,0,1,1).data;if(d[3]!==0)return;
+ for(const k in SC)delete SC[k];if(typeof snowTiles==='function')snowTiles.c=undefined;if(typeof darkImg==='function')darkImg.c=null;
+ try{ctx.imageSmoothingEnabled=false}catch(e){}canaryFill()}catch(e){}}
+setInterval(canvasCheck,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(canvasCheck,200)});
 const heroName=()=>G&&G.g==='f'?'heroF':'heroM';
 const spName=()=>G.g==='m'?'makF':'makM';
 const DIRI={D:0,U:1,L:2,R:3};
@@ -620,7 +629,7 @@ function setPic(k,gray=false){picKey=k;picGray=gray;const im=k&&art(k);if(im){if
 const usePic=(k,gray=false)=>{if(picKey!==k||picGray!==gray||(k&&art(k)&&pic.hidden))setPic(k,gray)};
 function render(){
  try{
- ctx.clearRect(0,0,480,352);HQ=[];PRE=[];
+ ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,480,352);HQ=[];PRE=[];
  if(mode==='battle'){usePic(null);drawBattle()}
  else if(mode==='title')drawTitle();
  else if(mode==='scene'){sceneFn&&sceneFn()}
@@ -885,7 +894,7 @@ const NPC={
    gainItem('耳せん');G.flags.doki=1;
    await msg('{名前}は 耳せんを うけとった！');
    await msg('……あの塔の上の声、ぜんぶ まともに 聞いてたら、もたないぞ。',DK,'',1)}},
-  {x:21,y:5,spr:'gyosha',cond:()=>L2()&&!G.flags.gyosha,talk:async()=>{
+  {x:21,y:5,spr:'gyosha',cond:()=>L2()&&!G.flags.gyosha&&!G.flags.passage,talk:async()=>{
    if(!G.flags.doki){await msg('馬車？／……ちょっと 休憩中。あと 一杯だけ。','御者');return}
    await msg('……あ、いけね。もう こんな 時間か。','御者');
    G.flags.gyosha=1;
