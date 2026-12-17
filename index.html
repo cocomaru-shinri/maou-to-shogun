@@ -967,7 +967,7 @@ const CHECK={
  },
  cave:{'9,10':async()=>{if(!G.flags.ch1)await letterChest()}},
  road:{'6,8':async()=>{await msg('「この先 ほしみの町」')}},
- heiwa:{'2,8':async()=>{await msg('「おしらせ：なし」')},'2,6':async()=>{await msg('「本日 休業」\n……その 下に、小さく 「明日も 休業」。')},
+ heiwa:{'2,8':async()=>{await msg('「おしらせ：なし」')},'2,6':async()=>{await msg('「本日 休業」／……その 下に、小さく 「明日も 休業」と 書いてある。')},
   '8,4':async()=>{await msg('ベンチに すわった。\n雲が、ゆっくり 流れていく。');await msg('……何も しなくて いい。');await msg('……何も しなくて いい、のか。')},
   '8,6':async()=>{await msg('……くう。','犬')},
   '14,5':farmSeed,'14,6':farmSeed,'14,7':farmSeed,'15,5':farmSeed,'15,6':farmSeed,'15,7':farmSeed,'16,5':farmSeed,'16,6':farmSeed,'16,7':farmSeed},
@@ -1028,8 +1028,18 @@ const STEP={};
 const EXITFN={heiwaPath:async()=>{
  await msg('小道の先が、白く かすんでいる。\n……ノートのページの白さに 似ている。');closeMsg();
  const c=await choose(['冒険に もどる','この世界で 暮らす','もう少し いる'],true);
- if(c===0){await msg('白い 小道を 抜けると、少し前までいた 冒険の世界に 戻っていた。');return closeNote(G.heiwaL||G.loop)}
- if(c===1)return heiwaEnd();
+ if(c===0){await msg('白い 小道を 抜けると、さっきまでいた 冒険の世界に 戻っていた。');return closeNote(G.heiwaL||G.loop)}
+ if(c===1){
+  /* すぐには 決まらない：2回 ためらう */
+  await msg('……ここで 暮らせば、もう 何も しなくて いい。／……でも、もう 冒険には もどれない かも しれない。');
+  await show('……ほんとうに、いいのかな。');
+  if(await choose(['ここで 暮らす','やっぱり やめる'],true)===0){
+   await msg('ふと、だれかの 顔が 思い うかんだ。');
+   await show('……それでも、ここで 暮らす？');
+   if(await choose(['それでも、ここで 暮らす','もう少し 考える'],true)===0)return heiwaEnd();
+  }
+  await msg('……もう少しだけ、考えよう。');closeMsg();
+ }
  G.x-=1;G.dir='L';placeFollower()},
  carriage:async()=>{
  if(G.flags.passage){await msg('停留所に、張り紙が ある。／「本日の 運行は 終了しました」');G.y-=1;G.dir='U';placeFollower();return}
