@@ -295,8 +295,11 @@ function sprCanvas(grid,over={},key){
  if(key&&SC[key])return SC[key];
  const h=grid.length,w=grid[0].length,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const ch=grid[j][i];if(ch==='.')continue;x.fillStyle=over[ch]||PIX.PAL[ch];x.fillRect(i,j,1,1)}
- if(key)SC[key]=c;return c;
+ if(key){SC[key]=c;toImg(c,im=>{if(SC[key]===c)SC[key]=im})}return c;
 }
+/* 作りおきの canvas を 画像（img）に 置きかえる。iPhoneは メモリが 足りなくなると canvas の 中身を 捨てて しまう（黒い四角に なったり、人物が 消えたり する）が、
+   画像なら 捨てられても 自動で 読み直されるため */
+function toImg(c,done){try{const im=new Image();im.onload=()=>{try{done(im)}catch(e){}};im.src=c.toDataURL()}catch(e){}}
 const isHeroSpr=n=>n==='heroM'||n==='heroF';
 /* iPhone：メモリが 足りなくなると、ブラウザが 作りおきの 絵（canvas）を 消して しまう ことがある（主人公や 雪の地面が 消える）。
    目じるしの 1ドットを 見張って、消えていたら 作りおきを 作り直す */
@@ -347,7 +350,7 @@ const TN2='roofL,roofM,roofR,wdoor,wwin,fenceH,fenceV,well2,field,sprout,hay,ben
 function tart2(n,x,y){const im=art('TILES2');if(!im)return false;const i=TN2.indexOf(n);if(i<0)return false;const sx=(i%8)*64,sy=Math.floor(i/8)*64;
  pre(()=>{hctx.imageSmoothingEnabled=true;hctx.drawImage(im,sx,sy,64,64,x,y,32.6,32.6)});return true}
 /* 冬（2周目の雪の町）用：絵のタイルの草の緑だけを 雪の色に かえた もの */
-function snowTiles(){if(snowTiles.c!==undefined)return snowTiles.c;const im=art('TILES');if(!im)return null;try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];if(g>r+10&&g>b+6){const v=Math.min(250,196+(r+g+b)/3*.2);p[i]=v-10;p[i+1]=v-4;p[i+2]=Math.min(255,v+6)}}x.putImageData(d,0,0);snowTiles.c=c}catch(e){snowTiles.c=null}return snowTiles.c}
+function snowTiles(){if(snowTiles.c!==undefined)return snowTiles.c;const im=art('TILES');if(!im)return null;try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];if(g>r+10&&g>b+6){const v=Math.min(250,196+(r+g+b)/3*.2);p[i]=v-10;p[i+1]=v-4;p[i+2]=Math.min(255,v+6)}}x.putImageData(d,0,0);snowTiles.c=c;toImg(c,im=>{if(snowTiles.c===c)snowTiles.c=im})}catch(e){snowTiles.c=null}return snowTiles.c}
 function tart(n,x,y,ov){const im=(G&&G.loop===2&&MAPS[G.map]&&MAPS[G.map].snow&&snowTiles())||art('TILES');if(!im)return false;const i=TN.indexOf(n);if(i<0)return false;const sx=(i%8)*64,sy=Math.floor(i/8)*64;
  pre(()=>{hctx.imageSmoothingEnabled=true;hctx.drawImage(im,sx,sy,64,64,x,y,32.6,32.6)});if(ov)fr(x,y,32,32,ov);return true}
 /* 四角も小さな画面のドットにそろえる */
@@ -629,13 +632,14 @@ function setPic(k,gray=false){picKey=k;picGray=gray;const im=k&&art(k);if(im){if
 const usePic=(k,gray=false)=>{if(picKey!==k||picGray!==gray||(k&&art(k)&&pic.hidden))setPic(k,gray)};
 function render(){
  try{
- ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,480,352);HQ=[];PRE=[];
+ /* iPhoneで canvas の 中身が 捨てられると、拡大・縮小の 設定も 消えて 人物が 2倍の 大きさに なる（「画面が アップ」）。毎回 かけ直す */
+ ctx.setTransform(.5,0,0,.5,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,480,352);HQ=[];PRE=[];
  if(mode==='battle'){usePic(null);drawBattle()}
  else if(mode==='title')drawTitle();
  else if(mode==='scene'){sceneFn&&sceneFn()}
  else{usePic(null);drawMap()}
  }catch(e){console.error(e);ctx.globalAlpha=1}
- try{hctx.clearRect(0,0,480,352);for(const f of PRE){try{f()}catch(e){console.error(e)}}hctx.imageSmoothingEnabled=false;hctx.drawImage(lo,0,0,480,352);for(const f of HQ){try{f()}catch(e){console.error(e)}}}catch(e){console.error(e)}
+ try{hctx.setTransform(1,0,0,1,0,0);hctx.globalAlpha=1;hctx.globalCompositeOperation='source-over';hctx.clearRect(0,0,480,352);for(const f of PRE){try{f()}catch(e){console.error(e)}}hctx.imageSmoothingEnabled=false;hctx.drawImage(lo,0,0,480,352);for(const f of HQ){try{f()}catch(e){console.error(e)}}}catch(e){console.error(e)}
  mbox.classList.toggle('top',mode==='map'&&!!G&&(G.y-LASTC.y)>6.2);
  pic.classList.remove('up','up2');
 }
@@ -1177,14 +1181,26 @@ function musPool(){if(MUS.pool.length)return;const C=WEBVOL?ac():null;for(let i=
  for(const a of MUS.pool){a.muted=true;a.src=BGM.B01;const q=a.play();if(q)q.then(()=>{if(a!==MUS.el){a.pause()}a.muted=!!MUS.mute}).catch(()=>{a.muted=!!MUS.mute})}}
 function musNext(avoid){for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==MUS.el&&a!==avoid&&!a._fading)return a}for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==avoid)return a}return MUS.pool[(MUS.pi+1)%3]}
 function vfade(a,to,ms,end){const from=getVol(a),t0=performance.now(),tk=a._ft=(a._ft||0)+1;a._fading=to===0;const st=()=>{if(a._ft!==tk)return;const k=Math.min(1,(performance.now()-t0)/ms);setVol(a,Math.max(0,Math.min(1,from+(to-from)*k)));if(k<1)setTimeout(st,50);else{if(to===0)a._fading=false;if(end)end()}};st()}
-/* くり返し：終わりの 12秒前に、次の audio を 頭で 用意しておく（そのとき 読みこみ・頭出しを すませる）。
-   2.2秒前に 次を 鳴らし、次が 鳴りはじめてから 今の 曲を 小さく する（読みこみが 遅れても、曲の 終わりの 音だけが ぽつんと 聞こえないように）。
-   うまく いかなくても loop で くり返す */
+/* くり返し：つなぎの タイミングは もとの まま（終わりの 2.2秒前に 次を 鳴らしはじめ、今の 曲を 2秒で 小さく する）。
+   iPhoneで 1周目に「ポン」（曲の しめの 音）が 出て いたのは、つなぎが 動かないまま 曲が 最後まで 鳴り、
+   そのまま 頭に もどって いたため（「終わりが 近い」しらせが 1周目に 届いて いなかったと 思われる）。そこで、
+   ・終わりの 12秒前に 次の audio を 頭出し して 用意しておく
+   ・つなぎの 時刻は 4秒前に タイマーで 合わせる（再生位置は 0.25秒ごとに 自分でも 見に いく）
+   ・次が 鳴り はじめるのを 待たずに、決まった 時刻に 古い 曲を 小さく しはじめる */
 function musPrep(b,k){try{b.ontimeupdate=null;b._onStart=null;b._ft=(b._ft||0)+1;b._fading=false;b.pause();setVol(b,0);b.muted=true;b.loop=true;
  if(!b.src||!b.src.endsWith(BGM[k])){b.src=BGM[k];try{b.load()}catch(e){}}else{try{b.currentTime=0}catch(e){}}b._prep=k}catch(e){}}
-function musWatch(a,k){a._nx=null;a.ontimeupdate=()=>{if(a._x||MUS.cur!==k||MUS.el!==a||!a.duration||!isFinite(a.duration)||a.duration<20)return;const r=a.duration-a.currentTime;
+/* 曲の 長さ（秒）。iPhoneで 1周目に 曲の 長さや 再生位置の しらせ（timeupdate）が 当てに ならない ことが あるため、
+   こちらでも 持っておき、0.25秒ごとに 自分で 再生位置を 見に いく */
+const BGMDUR={B01:104.67,B02:58.33,B03:55.43,B04:64.08,B05:61.94,B06:101.59,B07:57.42,B08:59.43,B09:63.32,B10:58.93,B11:58.7,B12:105.64,B15:59.35,B16:60.66};
+function musWatch(a,k){a._nx=null;a._tm=0;a._wk=k;a.ontimeupdate=()=>musTick(a)}
+function musGo(a,k){if(a._x||MUS.cur!==k||MUS.el!==a)return;a._x=1;let b=a._nx;if(!b||b===MUS.el||b._fading||!b.paused)b=musNext();a.ontimeupdate=null;a.loop=false;musPlay(b,k,1800,true);vfade(a,0,2000,()=>a.pause())}
+function musTick(a){a=a||MUS.el;if(!a)return;const k=a._wk;if(a._x||!k||MUS.cur!==k||MUS.el!==a||a.paused)return;
+ const d=a.duration,ok=d&&isFinite(d)&&d>=20,D=BGMDUR[k]?(ok?Math.min(d,BGMDUR[k]):BGMDUR[k]):(ok?d:0);if(!D)return;
+ const r=D-a.currentTime;
  if(r<12&&!a._nx){const b=musNext();a._nx=b;musPrep(b,k)}
- if(r<2.2){a._x=1;let b=a._nx;if(!b||b===MUS.el||b._fading||!b.paused)b=musNext();musPlay(b,k,1800,true,()=>{if(MUS.el===a)return;a.ontimeupdate=null;a.loop=false;vfade(a,0,2000,()=>a.pause())})}}}
+ if(r<4&&!a._tm){a._tm=1;setTimeout(()=>musGo(a,k),Math.max(0,(r-2.2)*1000))}
+ if(r<2.2)musGo(a,k)}
+setInterval(()=>{try{musTick()}catch(e){}},250);
 function musPlay(a,k,inMs,cont,onStart){a.ontimeupdate=null;a._x=0;a._ft=(a._ft||0)+1;a._fading=false;a._onStart=onStart||null;const prep=a._prep===k;a._prep=null;try{a.pause()}catch(e){}setVol(a,0);a.muted=true;if(!a.src||!a.src.endsWith(BGM[k])||(a.currentTime>.05&&!prep)){a.src=BGM[k];try{a.load()}catch(e){}}a.loop=true;if(!prep||a.currentTime>.05){try{a.currentTime=0}catch(e){}}MUS.el=a;musWatch(a,k);
  const started=()=>{const f=a._onStart;a._onStart=null;if(f)try{f()}catch(e){}};
  {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.then(()=>{if(MUS.el===a&&!a._fading){a.muted=!!MUS.mute;if(getVol(a)<.01)vfade(a,MUS.vol,600);started()}}).catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
@@ -1201,9 +1217,15 @@ function bgm(k,fast){MUS.want=k||null;MUS.fast=fast?1:0;if(MUS.ok)musApply()}
 /* 曲が 止まっていたら 立て直す：ブラウザを しまって もどったとき、電話や 通知で 止められたとき など */
 function musRevive(){try{if(!MUS.ok||MUS.mute||document.hidden)return;if(AC&&AC.state!=='running'&&AC.state!=='closed'){try{AC.resume()}catch(e){}}
  const a=MUS.el;if(a&&MUS.cur&&BGM[MUS.cur]){if(a.paused||a.ended){a.muted=!!MUS.mute;if(!a._fading&&getVol(a)<.01)setVol(a,MUS.vol);const q=a.play();if(q)q.catch(()=>{})}}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(AC)ac();setTimeout(musRevive,300);setTimeout(musRevive,1500)});
+/* 画面が 消えたら 曲を 止めておき、もどって 最初に 画面に ふれたとき、音の しくみを 止めて 動かし直す
+   （iPhoneで、もどったあと「動いている」のに 音が 出なく なるため。「おと」なし→あり と 同じ ことを する） */
+function musRelive(){MUS.kick=0;try{if(!MUS.ok||MUS.mute)return;const a=MUS.el;
+ for(const p of MUS.pool){if(p!==a){try{p.pause()}catch(e){}}}
+ if(AC&&AC.state!=='closed'){try{AC.suspend()}catch(e){}try{AC.resume()}catch(e){}}
+ if(a&&MUS.cur&&BGM[MUS.cur]){try{a.pause()}catch(e){}a.muted=false;a._fading=false;a._ft=(a._ft||0)+1;setVol(a,MUS.vol);const q=a.play();if(q)q.catch(()=>{})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){MUS.kick=1;try{for(const p of MUS.pool)p.pause()}catch(e){}return}if(AC)ac();setTimeout(musRevive,300);setTimeout(musRevive,1500)});
 window.addEventListener('pageshow',()=>{setTimeout(musRevive,300)});
-['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(MUS.ok)musRevive()},true));
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(MUS.ok){if(MUS.kick)musRelive();else musRevive()}},true));
 setInterval(musRevive,2500);
 function mapMusic(){if(!G)return;const m=G.map;bgm({castle:'B02',town:'B03',town2:'B03',field:'B04',road:(G.flags.genGone&&!G.flags.maouDown)?null:'B04',pass:G.flags.genGone?null:'WIND',cave:'B05',tower1:'B05',tower2:'B05',tower3:'B05',maou:'B07',stower:'B07',heiwa:'B15'}[m]||null)}
 
