@@ -1028,7 +1028,7 @@ const STEP={};
 const EXITFN={heiwaPath:async()=>{
  await msg('小道の先が、白く かすんでいる。\n……ノートのページの白さに 似ている。');closeMsg();
  const c=await choose(['冒険に もどる','この世界で 暮らす','もう少し いる'],true);
- if(c===0){await msg('白い 小道を 抜けると、さっきまでいた 冒険の世界に 戻っていた。');return closeNote(G.heiwaL||G.loop)}
+ if(c===0)return heiwaBack(G.heiwaL||G.loop);
  if(c===1){
   /* すぐには 決まらない：2回 ためらう */
   await msg('……ここで 暮らせば、もう 何も しなくて いい。／……でも、もう 冒険には もどれない かも しれない。');
@@ -1177,16 +1177,24 @@ function musPool(){if(MUS.pool.length)return;const C=WEBVOL?ac():null;for(let i=
  for(const a of MUS.pool){a.muted=true;a.src=BGM.B01;const q=a.play();if(q)q.then(()=>{if(a!==MUS.el){a.pause()}a.muted=!!MUS.mute}).catch(()=>{a.muted=!!MUS.mute})}}
 function musNext(avoid){for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==MUS.el&&a!==avoid&&!a._fading)return a}for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==avoid)return a}return MUS.pool[(MUS.pi+1)%3]}
 function vfade(a,to,ms,end){const from=getVol(a),t0=performance.now(),tk=a._ft=(a._ft||0)+1;a._fading=to===0;const st=()=>{if(a._ft!==tk)return;const k=Math.min(1,(performance.now()-t0)/ms);setVol(a,Math.max(0,Math.min(1,from+(to-from)*k)));if(k<1)setTimeout(st,50);else{if(to===0)a._fading=false;if(end)end()}};st()}
-/* くり返し：終わりの 少し前で、別の audio に 頭から つなぐ（うまく いかなくても loop で くり返す） */
-function musWatch(a,k){a.ontimeupdate=()=>{if(a._x||MUS.cur!==k||MUS.el!==a||!a.duration||a.duration<20)return;if(a.duration-a.currentTime<2.2){a._x=1;const b=musNext();musPlay(b,k,1800,true);vfade(a,0,2000,()=>{a.pause();a.ontimeupdate=null})}}}
-function musPlay(a,k,inMs,cont){a.ontimeupdate=null;a._x=0;a._ft=(a._ft||0)+1;a._fading=false;try{a.pause()}catch(e){}setVol(a,0);a.muted=true;if(!a.src||!a.src.endsWith(BGM[k])||a.currentTime>.05){a.src=BGM[k];try{a.load()}catch(e){}}a.loop=true;try{a.currentTime=0}catch(e){}MUS.el=a;musWatch(a,k);
- {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.then(()=>{if(MUS.el===a&&!a._fading){a.muted=!!MUS.mute;if(getVol(a)<.01)vfade(a,MUS.vol,600)}}).catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
+/* くり返し：終わりの 12秒前に、次の audio を 頭で 用意しておく（そのとき 読みこみ・頭出しを すませる）。
+   2.2秒前に 次を 鳴らし、次が 鳴りはじめてから 今の 曲を 小さく する（読みこみが 遅れても、曲の 終わりの 音だけが ぽつんと 聞こえないように）。
+   うまく いかなくても loop で くり返す */
+function musPrep(b,k){try{b.ontimeupdate=null;b._onStart=null;b._ft=(b._ft||0)+1;b._fading=false;b.pause();setVol(b,0);b.muted=true;b.loop=true;
+ if(!b.src||!b.src.endsWith(BGM[k])){b.src=BGM[k];try{b.load()}catch(e){}}else{try{b.currentTime=0}catch(e){}}b._prep=k}catch(e){}}
+function musWatch(a,k){a._nx=null;a.ontimeupdate=()=>{if(a._x||MUS.cur!==k||MUS.el!==a||!a.duration||!isFinite(a.duration)||a.duration<20)return;const r=a.duration-a.currentTime;
+ if(r<12&&!a._nx){const b=musNext();a._nx=b;musPrep(b,k)}
+ if(r<2.2){a._x=1;let b=a._nx;if(!b||b===MUS.el||b._fading||!b.paused)b=musNext();musPlay(b,k,1800,true,()=>{if(MUS.el===a)return;a.ontimeupdate=null;a.loop=false;vfade(a,0,2000,()=>a.pause())})}}}
+function musPlay(a,k,inMs,cont,onStart){a.ontimeupdate=null;a._x=0;a._ft=(a._ft||0)+1;a._fading=false;a._onStart=onStart||null;const prep=a._prep===k;a._prep=null;try{a.pause()}catch(e){}setVol(a,0);a.muted=true;if(!a.src||!a.src.endsWith(BGM[k])||(a.currentTime>.05&&!prep)){a.src=BGM[k];try{a.load()}catch(e){}}a.loop=true;if(!prep||a.currentTime>.05){try{a.currentTime=0}catch(e){}}MUS.el=a;musWatch(a,k);
+ const started=()=>{const f=a._onStart;a._onStart=null;if(f)try{f()}catch(e){}};
+ {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.then(()=>{if(MUS.el===a&&!a._fading){a.muted=!!MUS.mute;if(getVol(a)<.01)vfade(a,MUS.vol,600);started()}}).catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
  if(MUS.mute)return; /* おと：なし の あいだは 鳴らさない（もどしたときに 鳴らす） */
  /* 前に 入っていた 曲が 一瞬 出ないように：鳴りはじめてから 音量を 上げる */
- const up=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute)setTimeout(()=>{if(MUS.el===a&&MUS.cur===k){a.muted=!!MUS.mute;vfade(a,MUS.vol,inMs||150)}},120)};
+ const up=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute)setTimeout(()=>{if(MUS.el===a&&MUS.cur===k){a.muted=!!MUS.mute;vfade(a,MUS.vol,inMs||150);started()}},120)};
  const q=a.play();if(q)q.then(up).catch(()=>{});else up()}
 function musApply(){const k=MUS.want,fast=MUS.fast,slow=MUS.slow||0;MUS.fast=0;MUS.slow=0;if(k===MUS.cur)return;const old=MUS.el,avoid=old||MUS.lastStop;MUS.cur=k;MUS.el=null;if(old)MUS.lastStop=old;
- if(old){old.ontimeupdate=null;if(fast){old.pause()}else vfade(old,0,1200,()=>old.pause())}
+ for(const p of MUS.pool){if(p===old||p.paused||p._fading)continue;p.ontimeupdate=null;p._onStart=null;if(fast)p.pause();else vfade(p,0,1200,()=>p.pause())} /* くり返しの つなぎ目で 場面が 変わったとき、前の 曲が 残らないように */
+ if(old){old.ontimeupdate=null;old._onStart=null;if(fast){old.pause()}else vfade(old,0,1200,()=>old.pause())}
  if(k&&BGM[k])musPlay(musNext(avoid),k,fast?0:(slow||1200))}
 function bgm(k,fast){MUS.want=k||null;MUS.fast=fast?1:0;if(MUS.ok)musApply()}
 ['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(!MUS.mute)ac();sfxUnlock();if(!MUS.ok){musPool();MUS.ok=true;musApply()}},true));
@@ -1674,6 +1682,15 @@ async function heiwa(L){
  if(first){await msg('光の向こうに、小さな 村が 広がっていた。');await msg('鳥が ないている。／…………／……それだけだ。');
   if(mode==='scene'){closeMsg();await fadeSlow(()=>toMap(),1200)}}
  else await msg('村は、前と 何も 変わっていなかった。／……畑の芽も、まだ 出ていない。');
+}
+/* へいわな くにの「冒険に もどる」：白く なって、ノートの 1枚目（書きおわった 状態）と メニューに もどる */
+async function heiwaBack(L){
+ bgm(null);closeMsg();
+ const fl=$('fade');fl.classList.add('white');fl.style.transition=RM?'none':'opacity 1.6s ease-in-out';reflow(fl);fl.classList.add('on');await wait(RM?0:1700);
+ setPic(null);NOTE_ALIEN=0;NOTE_BLUR=0;TLMENU=null;NOTE_VIS=-1;NOTE=NOTE_TXT[L].slice();setScene(sceneNote);
+ await wait(RM?0:500);fl.style.transition=RM?'none':'opacity 1.8s ease-in-out';fl.classList.remove('on');await wait(RM?0:1850);fl.classList.remove('white');fl.style.transition='';
+ await msg('白い 小道を 抜けると、ノートの 前に 戻っていた。');
+ return noteMenu(L);
 }
 async function heiwaEnd(){
  track('end_heiwa');
