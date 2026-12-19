@@ -2434,7 +2434,11 @@ window.__dbg={get G(){return G},get MUS(){return MUS},warp:(...a)=>run(()=>warp(
 /* 確かめ用の表示：アドレスの最後に ?debug を つけたときだけ出る（ふだんは何もしない） */
 (()=>{if(!/[?&]debug/.test(location.search))return;
  const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:rgba(0,0,0,.78);color:#9f9;font:10px/1.35 monospace;padding:4px 6px;pointer-events:none;white-space:pre;max-width:100vw';document.body.appendChild(d);
- const L=[];const log=m=>{const t=new Date();L.unshift(t.toTimeString().slice(0,8)+' '+m);L.length=Math.min(L.length,8)};
+ const L=[];const log=m=>{const t=new Date();L.unshift(t.toTimeString().slice(0,8)+' '+m);L.length=Math.min(L.length,14)};
+ const nm=a=>'#'+MUS.pool.indexOf(a)+' '+((a.src||'').split('/').pop()||'-').replace('.mp3','');
+ const hook=()=>{if(!MUS.pool.length){setTimeout(hook,500);return}MUS.pool.forEach(a=>{a.addEventListener('loadstart',()=>log('読みこみ開始 '+nm(a)));a.addEventListener('canplaythrough',()=>log('読みこみ完了 '+nm(a)));a.addEventListener('seeked',()=>log('頭出し '+nm(a)+' '+a.currentTime.toFixed(1)))});if(AC)AC.addEventListener('statechange',()=>log('AC '+AC.state))};hook();
+ const op=musPrep;musPrep=function(b,k){log('次の曲の準備 '+nm(b)+'→'+k);return op.apply(this,arguments)};
+ let lastIv=performance.now();setInterval(()=>{const n=performance.now(),g=n-lastIv;lastIv=n;if(g>1500)log('タイマー停止 '+Math.round(g)+'ms')},500);
  const og=musGo;musGo=function(a,k){log('つなぎ '+k+' 位置'+a.currentTime.toFixed(1));return og.apply(this,arguments)};
  let last=performance.now(),gap=0,gapAt=0;const fr=t=>{const g=t-last;last=t;if(g>gap||performance.now()-gapAt>30000){if(g>gap||g>200){gap=g;gapAt=performance.now()}}if(g>250)log('画面停止 '+Math.round(g)+'ms');requestAnimationFrame(fr)};requestAnimationFrame(fr);
  const prevT=new WeakMap();
