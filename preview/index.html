@@ -1441,7 +1441,7 @@ function sceneBlack(){usePic(null);fr(0,0,480,352,'#000')}
    （長い エンドロールに すると「ここで おしまい」と 思われやすいため。12/20） */
 let CARD=null;
 function sceneCard(){usePic(null);fr(0,0,480,352,'#050507');if(CARD&&CARD.a>0){const a=CARD.a,y=CARD.y,L=CARD.lines.map(T);hi(()=>{hctx.globalAlpha=a;hctx.textAlign='center';hctx.textBaseline='alphabetic';
- L.forEach((t,i)=>{const h=i>0;hctx.font=(h?'14':'18')+'px "DotGothic16",monospace';hctx.fillStyle=h?'#8fd3c1':'#f1ebdd';hctx.fillText(t,240,y+i*34)});hctx.globalAlpha=1})}}
+ hctx.font='18px "DotGothic16",monospace';hctx.fillStyle='#f1ebdd';L.forEach((t,i)=>hctx.fillText(t,240,y+i*34));hctx.globalAlpha=1})}}
 async function titleCard(lines){closeMsg();setPic(null);CARD={lines,y:380,a:1};setScene(sceneCard);bgm('B12');
  const stop=176-17;await new Promise(r=>{const st=()=>{CARD.y-=RM?8:1;if(CARD.y<=stop){CARD.y=stop;r();return}requestAnimationFrame(st)};st()});
  await wait(RM?1500:3500);bgm(null);
