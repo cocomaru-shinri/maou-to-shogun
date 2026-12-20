@@ -550,7 +550,7 @@ document.querySelectorAll('.pad button[data-k]').forEach(b=>{
  const up=()=>{const i=held.indexOf(k);if(i>=0)held.splice(i,1)};
  b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);
 });
-function musKick(){try{if(AC&&AC.state!=='running')AC.resume();const a=MUS.el;if(MUS.ok&&!MUS.mute&&MUS.cur&&a&&a.paused&&!a._fading){const q=a.play();if(q)q.catch(()=>{})}}catch(e){}}
+function musKick(){try{if(MUS.ok&&!MUS.mute&&!document.hidden&&AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume()}catch(e){}}
 function press(k){
  musKick();
  if(!$('namebox').hidden){if(k==='A')$('nameOk').click();return}
@@ -1141,8 +1141,8 @@ const BGM={};Object.defineProperty(BGM,'WIND',{get:()=>SFX.windloop||SILENT,enum
 /* iPhone：マナーモードのときは、曲も 効果音も いつも 鳴らさない（再開のしかたで 鳴ったり 鳴らなかったり しないように、そろえる） */
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 let AC=null;
-function ac(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;if(!AC){try{AC=new A()}catch(e){return null}}if(AC.state!=='running'){try{AC.resume()}catch(e){}}return AC}
-const SFX={},SFXP=[];let SFXI=0;
+function ac(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;if(!AC){try{AC=new A()}catch(e){return null}}if(AC.state!=='running'&&!MUS.mute){try{AC.resume()}catch(e){}}return AC}
+const SFX={},SFXP=[],SFXBUF={};let SFXI=0;
 function wavURL(b){const d=b.getChannelData(0),n=d.length,sr=b.sampleRate,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);const ws=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
  ws(0,'RIFF');v.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*2,true);
  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
@@ -1163,67 +1163,65 @@ const SFXB={
  low:[1.8,a=>{const g=a.createGain();g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.32,.3);g.gain.exponentialRampToValueAtTime(.001,1.7);g.connect(a.destination);[98,147,196].forEach((f,i)=>{const o=a.createOscillator(),gg=a.createGain();o.type='sine';o.frequency.setValueAtTime(f,0);o.frequency.linearRampToValueAtTime(f*.97,1.7);gg.gain.value=[.6,.3,.12][i];o.connect(gg);gg.connect(g);o.start(0);o.stop(1.75)})}],
  steps:[3.9,a=>{for(let i=0;i<7;i++){const t=i*.52,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(140-i*4,t);o.frequency.exponentialRampToValueAtTime(60,t+.12);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.2)}}]};
 async function sfxMake(){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!O)return;
- for(const k in SFXB){try{const [dur,build]=SFXB[k],o=new O(1,Math.ceil(44100*dur),44100);build(o);const r=o.startRendering();const b=r&&r.then?await r:await new Promise(res=>{o.oncomplete=e=>res(e.renderedBuffer)});SFX[k]=wavURL(b)}catch(e){}}}
+ for(const k in SFXB){try{const [dur,build]=SFXB[k],o=new O(1,Math.ceil(44100*dur),44100);build(o);const r=o.startRendering();const b=r&&r.then?await r:await new Promise(res=>{o.oncomplete=e=>res(e.renderedBuffer)});SFX[k]=wavURL(b);SFXBUF[k]=b}catch(e){}}}
 const SILENT=wavURL({getChannelData:()=>new Float32Array(2205),sampleRate:44100});
 sfxMake();
 function sfxUnlock(){if(SFXP.length)return;for(let i=0;i<3;i++){const a=new Audio();a.preload='auto';SFXP.push(a);const u=SILENT;if(u){a.src=u;a.muted=true;const q=a.play();if(q)q.then(()=>{a.pause();a.muted=false}).catch(()=>{a.muted=false})}}}
 /* おと：なし は その場で 止める（スマホで muted が 遅れて 効くため、止めて しまう） */
-function muteNow(){for(const a of MUS.pool){a.muted=MUS.mute;if(MUS.mute){try{a.pause()}catch(e){}}}for(const a of SFXP){a.muted=MUS.mute;if(MUS.mute){try{a.pause()}catch(e){}}}
+function muteNow(){for(const a of SFXP){a.muted=MUS.mute;if(MUS.mute){try{a.pause()}catch(e){}}}
+ const m=musMaster();if(m&&AC){try{m.gain.cancelScheduledValues(AC.currentTime);m.gain.setValueAtTime(MUS.mute?0:1,AC.currentTime)}catch(e){m.gain.value=MUS.mute?0:1}}
  if(MUS.mute){try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}}
- else{try{if(AC)AC.resume()}catch(e){}const a=MUS.el;if(MUS.ok&&a&&MUS.cur){setVol(a,MUS.vol);const q=a.play();if(q)q.catch(()=>{})}}}
+ else{try{if(AC)AC.resume()}catch(e){}if(MUS.ok&&MUS.want&&!MUS.voices.length){MUS.cur=null;musApply()}}}
 function sfx(k){if(MUS.mute)return;const u=SFX[k];if(!u||!SFXP.length)return;const a=SFXP[SFXI++%SFXP.length];try{a.pause();a.muted=false;a.src=u;a.currentTime=0;a.volume=1;const q=a.play();if(q)q.catch(()=>{})}catch(e){}}
-const MUS={cur:null,want:null,el:null,ok:false,vol:.32,pool:[],pi:0};
-const WEBVOL=!!navigator.audioSession;
-function setVol(a,v){if(a._g&&AC){try{a._g.gain.cancelScheduledValues(AC.currentTime);a._g.gain.setValueAtTime(v,AC.currentTime)}catch(e){}a._v=v}else{try{a.volume=v}catch(e){}}}
-function getVol(a){return a._g?(a._v==null?1:a._v):a.volume}
-/* 曲は 3つの audio を 使いまわす。最初に 画面を さわったとき 3つとも 鳴らせる 状態に しておく（スマホで、あとから 曲を 切りかえても 止まらないように） */
-function musPool(){if(MUS.pool.length)return;const C=WEBVOL?ac():null;for(let i=0;i<3;i++){const a=new Audio();a.preload='auto';a.loop=true;MUS.pool.push(a);if(C){try{const sN=C.createMediaElementSource(a);a._g=C.createGain();sN.connect(a._g);a._g.connect(C.destination);a._v=1}catch(e){a._g=null}}}
- for(const a of MUS.pool){a.muted=true;a.src=BGM.B01;const q=a.play();if(q)q.then(()=>{if(a!==MUS.el){a.pause()}a.muted=!!MUS.mute}).catch(()=>{a.muted=!!MUS.mute})}}
-function musNext(avoid){for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==MUS.el&&a!==avoid&&!a._fading)return a}for(let n=0;n<3;n++){MUS.pi=(MUS.pi+1)%3;const a=MUS.pool[MUS.pi];if(a!==avoid)return a}return MUS.pool[(MUS.pi+1)%3]}
-function vfade(a,to,ms,end){const from=getVol(a),t0=performance.now(),tk=a._ft=(a._ft||0)+1;a._fading=to===0;const st=()=>{if(a._ft!==tk)return;const k=Math.min(1,(performance.now()-t0)/ms);setVol(a,Math.max(0,Math.min(1,from+(to-from)*k)));if(k<1)setTimeout(st,50);else{if(to===0)a._fading=false;if(end)end()}};st()}
-/* くり返し：つなぎの タイミングは もとの まま（終わりの 2.2秒前に 次を 鳴らしはじめ、今の 曲を 2秒で 小さく する）。
-   iPhoneで 1周目に「ポン」（曲の しめの 音）が 出て いたのは、つなぎが 動かないまま 曲が 最後まで 鳴り、
-   そのまま 頭に もどって いたため（「終わりが 近い」しらせが 1周目に 届いて いなかったと 思われる）。そこで、
-   ・終わりの 12秒前に 次の audio を 頭出し して 用意しておく
-   ・つなぎの 時刻は 4秒前に タイマーで 合わせる（再生位置は 0.25秒ごとに 自分でも 見に いく）
-   ・次が 鳴り はじめるのを 待たずに、決まった 時刻に 古い 曲を 小さく しはじめる */
-function musPrep(b,k){try{b.ontimeupdate=null;b._onStart=null;b._ft=(b._ft||0)+1;b._fading=false;b.pause();setVol(b,0);b.muted=true;b.loop=true;
- if(!b.src||!b.src.endsWith(BGM[k])){b.src=BGM[k];try{b.load()}catch(e){}}else{try{b.currentTime=0}catch(e){}}b._prep=k}catch(e){}}
-/* 曲の 長さ（秒）。iPhoneで 1周目に 曲の 長さや 再生位置の しらせ（timeupdate）が 当てに ならない ことが あるため、
-   こちらでも 持っておき、0.25秒ごとに 自分で 再生位置を 見に いく */
-const BGMDUR={B01:104.67,B02:58.33,B03:55.43,B04:64.08,B05:61.94,B06:101.59,B07:57.42,B08:59.43,B09:63.32,B10:58.93,B11:58.7,B12:105.64,B15:59.35,B16:60.66};
-function musWatch(a,k){a._nx=null;a._tm=0;a._wk=k;a.ontimeupdate=()=>musTick(a)}
-function musGo(a,k){if(a._x||MUS.cur!==k||MUS.el!==a)return;a._x=1;let b=a._nx;if(!b||b===MUS.el||b._fading||!b.paused)b=musNext();a.ontimeupdate=null;a.loop=false;musPlay(b,k,1800,true);vfade(a,0,2000,()=>a.pause())}
-function musTick(a){a=a||MUS.el;if(!a)return;const k=a._wk;if(a._x||!k||MUS.cur!==k||MUS.el!==a||a.paused)return;
- const d=a.duration,ok=d&&isFinite(d)&&d>=20,D=BGMDUR[k]?(ok?Math.min(d,BGMDUR[k]):BGMDUR[k]):(ok?d:0);if(!D)return;
- const r=D-a.currentTime;
- if(r<12&&!a._nx){const b=musNext();a._nx=b;musPrep(b,k)}
- if(r<4&&!a._tm){a._tm=1;setTimeout(()=>musGo(a,k),Math.max(0,(r-2.2)*1000))}
- if(r<2.2)musGo(a,k)}
-setInterval(()=>{try{musTick()}catch(e){}},250);
-function musPlay(a,k,inMs,cont,onStart){a.ontimeupdate=null;a._x=0;a._ft=(a._ft||0)+1;a._fading=false;a._onStart=onStart||null;const prep=a._prep===k;a._prep=null;try{a.pause()}catch(e){}setVol(a,0);a.muted=true;if(!a.src||!a.src.endsWith(BGM[k])||(a.currentTime>.05&&!prep)){a.src=BGM[k];try{a.load()}catch(e){}}a.loop=true;if(!prep||a.currentTime>.05){try{a.currentTime=0}catch(e){}}MUS.el=a;musWatch(a,k);
- const started=()=>{const f=a._onStart;a._onStart=null;if(f)try{f()}catch(e){}};
- {const chk=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute&&a.paused){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}const q=a.play();if(q)q.then(()=>{if(MUS.el===a&&!a._fading){a.muted=!!MUS.mute;if(getVol(a)<.01)vfade(a,MUS.vol,600);started()}}).catch(()=>{})}};setTimeout(chk,1300);setTimeout(chk,3200)}
- if(MUS.mute)return; /* おと：なし の あいだは 鳴らさない（もどしたときに 鳴らす） */
- /* 前に 入っていた 曲が 一瞬 出ないように：鳴りはじめてから 音量を 上げる */
- const up=()=>{if(MUS.el===a&&MUS.cur===k&&!MUS.mute)setTimeout(()=>{if(MUS.el===a&&MUS.cur===k){a.muted=!!MUS.mute;vfade(a,MUS.vol,inMs||150);started()}},120)};
- const q=a.play();if(q)q.then(up).catch(()=>{});else up()}
-function musApply(){const k=MUS.want,fast=MUS.fast,slow=MUS.slow||0;MUS.fast=0;MUS.slow=0;if(k===MUS.cur)return;const old=MUS.el,avoid=old||MUS.lastStop;MUS.cur=k;MUS.el=null;if(old)MUS.lastStop=old;
- for(const p of MUS.pool){if(p===old||p.paused||p._fading)continue;p.ontimeupdate=null;p._onStart=null;if(fast)p.pause();else vfade(p,0,1200,()=>p.pause())} /* くり返しの つなぎ目で 場面が 変わったとき、前の 曲が 残らないように */
- if(old){old.ontimeupdate=null;old._onStart=null;if(fast){old.pause()}else vfade(old,0,1200,()=>old.pause())}
- if(k&&BGM[k])musPlay(musNext(avoid),k,fast?0:(slow||1200))}
+/* ===== 曲（BGM）=====
+   iPhoneでは、audio 要素の 音を Web Audio に 通す 鳴らし方が 不安定で、ゲームが 固まったり、くり返しの つなぎが 動かなかったり した。
+   そこで 曲は、最初に 音の データ（AudioBuffer）に 変えて、Web Audio だけで 鳴らす。
+   くり返しの つなぎ（終わりの 2.2秒前に 次を 頭から 鳴らしはじめて 1.8秒で 大きく、今の 曲は 2秒で 小さく）は、
+   音の 時計（AC.currentTime）に 1周ぶん 先まで 予約して おくので、ゲームが 固まっても その とおりに つながる。
+   音の データは、今の 曲と ひとつ前の 曲の 2つまで 持っておく（メモリを 使いすぎない ように） */
+const MUS={cur:null,want:null,ok:false,vol:.32,tok:0,voices:[],buf:{},lru:[],loading:{},bytes:{},master:null};
+const XF={lead:2.2,fin:1.8,fout:2.0};
+function musMaster(){const C=ac();if(!C)return null;if(!MUS.master){try{MUS.master=C.createGain();MUS.master.gain.value=MUS.mute?0:1;MUS.master.connect(C.destination)}catch(e){MUS.master=null}}return MUS.master}
+function musKeep(k){MUS.lru=MUS.lru.filter(x=>x!==k);MUS.lru.push(k);
+ for(let n=0;MUS.lru.length>2&&n<6;n++){const o=MUS.lru.shift();if(o===MUS.want||o===MUS.cur||MUS.voices.some(v=>v.k===o))MUS.lru.push(o);else delete MUS.buf[o]}}
+async function musLoad(k){if(MUS.buf[k]){musKeep(k);return MUS.buf[k]}
+ if(k==='WIND'){for(let i=0;i<100&&!SFXBUF.windloop;i++)await wait(50);return SFXBUF.windloop||null} /* 峠の風：ゲームの中で 作った 音 */
+ const C=ac();if(!C||!BGM[k])return null;
+ if(!MUS.loading[k])MUS.loading[k]=(async()=>{let ab=MUS.bytes[k];if(!ab){const r=await fetch(BGM[k]);ab=await r.arrayBuffer();MUS.bytes[k]=ab}ab=ab.slice(0);return await new Promise((res,rej)=>{try{const q=C.decodeAudioData(ab,res,rej);if(q&&q.then)q.then(res,rej)}catch(e){rej(e)}})})();
+ try{const b=await MUS.loading[k];MUS.buf[k]=b;musKeep(k);return b}catch(e){return null}finally{delete MUS.loading[k]}}
+/* 曲の ファイル（圧縮された まま。全部で 約13MB）を、最初に ふれたあと 順に 取りに 行っておく。変換（AudioBuffer）は 流すときに する */
+async function musPrefetch(){for(const k of ['B03','B04','B06','B02','B05','B07','B08','B09','B10','B11','B15','B16','B12','B01']){if(MUS.bytes[k]||!BGM[k])continue;try{const r=await fetch(BGM[k]);MUS.bytes[k]=await r.arrayBuffer()}catch(e){}await wait(300)}}
+/* 1周ぶん（pass）を 予約する。when：鳴りはじめる 音の時計の 時刻、fin：大きく なるまでの 秒 */
+function musPass(k,b,when,fin){const C=AC,m=musMaster();if(!C||!m)return null;
+ const src=C.createBufferSource();src.buffer=b;const g=C.createGain();src.connect(g);g.connect(m);const V=MUS.vol;
+ const v={k,src,g,t0:when,next:null,chained:false,dead:false,loop:k==='WIND'};
+ try{g.gain.setValueAtTime(0,0);if(fin>0){g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(V,when+fin)}else g.gain.setValueAtTime(V,when)}catch(e){}
+ if(v.loop){src.loop=true;src.start(when)}
+ else{const nx=when+b.duration-XF.lead;v.nx=nx;src.start(when);
+  try{g.gain.setValueAtTime(V,nx);g.gain.linearRampToValueAtTime(0,nx+XF.fout)}catch(e){}
+  try{src.stop(nx+XF.fout+.05)}catch(e){}}
+ src.onended=()=>{v.dead=true;try{src.disconnect();g.disconnect()}catch(e){}MUS.voices=MUS.voices.filter(x=>x!==v)};
+ MUS.voices.push(v);return v}
+/* 鳴りはじめた 周の、次の 周を 予約する（1周ぶん 先まで いつも 予約が ある） */
+function musTick(){try{if(!AC)return;const t=AC.currentTime;
+ for(const v of MUS.voices.slice()){if(v.dead||v.chained||v.loop||v.k!==MUS.cur)continue;if(t>=v.t0-.05){const b=MUS.buf[v.k]||v.src.buffer;v.chained=true;v.next=musPass(v.k,b,v.nx,XF.fin);if(MUS.onChain)MUS.onChain(v)}}}catch(e){}}
+setInterval(musTick,250);
+/* 今 鳴っている 曲（予約も ふくめて）を 小さく して 止める */
+function musStopAll(fast){const C=AC;if(!C)return;const t=C.currentTime;
+ for(const v of MUS.voices.slice()){v.chained=true;v.dead=v.dead||fast;try{const gv=v.g.gain.value;v.g.gain.cancelScheduledValues(t);
+  if(fast||v.t0>t){v.g.gain.setValueAtTime(0,t);v.src.stop(t+.02)}else{v.g.gain.setValueAtTime(gv,t);v.g.gain.linearRampToValueAtTime(0,t+1.2);v.src.stop(t+1.25)}}catch(e){try{v.src.stop()}catch(e2){}}}}
+async function musApply(){const k=MUS.want,fast=MUS.fast;MUS.fast=0;if(k===MUS.cur)return;MUS.cur=k;const tok=++MUS.tok;
+ musStopAll(fast);if(!k)return;
+ const b=await musLoad(k);if(tok!==MUS.tok||!b)return;
+ const C=AC;if(!C)return;musPass(k,b,C.currentTime+.06,fast?.15:1.2);musTick()}
 function bgm(k,fast){MUS.want=k||null;MUS.fast=fast?1:0;if(MUS.ok)musApply()}
-['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(!MUS.mute)ac();sfxUnlock();if(!MUS.ok){musPool();MUS.ok=true;musApply()}},true));
-/* 曲が 止まっていたら 立て直す：ブラウザを しまって もどったとき、電話や 通知で 止められたとき など */
-function musRevive(){try{if(!MUS.ok||MUS.mute||document.hidden)return;if(AC&&AC.state!=='running'&&AC.state!=='closed'){try{AC.resume()}catch(e){}}
- const a=MUS.el;if(a&&MUS.cur&&BGM[MUS.cur]){if(a.paused||a.ended){a.muted=!!MUS.mute;if(!a._fading&&getVol(a)<.01)setVol(a,MUS.vol);const q=a.play();if(q)q.catch(()=>{})}}}catch(e){}}
-/* 画面が 消えたら 曲を 止めておき、もどって 最初に 画面に ふれたとき、音の しくみを 止めて 動かし直す
+['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(!MUS.mute)ac();sfxUnlock();if(!MUS.ok){MUS.ok=true;musMaster();musApply();setTimeout(musPrefetch,1500)}},true));
+/* 音の しくみが 止まっていたら 動かし直す：ブラウザを しまって もどったとき、電話や 通知で 止められたとき など */
+function musRevive(){try{if(!MUS.ok||MUS.mute||document.hidden)return;if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume()}catch(e){}}
+/* 画面が 消えたら 音の しくみを 止めておき、もどって 最初に 画面に ふれたとき、止めて 動かし直す
    （iPhoneで、もどったあと「動いている」のに 音が 出なく なるため。「おと」なし→あり と 同じ ことを する） */
-function musRelive(){MUS.kick=0;try{if(!MUS.ok||MUS.mute)return;const a=MUS.el;
- for(const p of MUS.pool){if(p!==a){try{p.pause()}catch(e){}}}
- if(AC&&AC.state!=='closed'){try{AC.suspend()}catch(e){}try{AC.resume()}catch(e){}}
- if(a&&MUS.cur&&BGM[MUS.cur]){try{a.pause()}catch(e){}a.muted=false;a._fading=false;a._ft=(a._ft||0)+1;setVol(a,MUS.vol);const q=a.play();if(q)q.catch(()=>{})}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){MUS.kick=1;try{for(const p of MUS.pool)p.pause()}catch(e){}return}if(AC)ac();setTimeout(musRevive,300);setTimeout(musRevive,1500)});
+function musRelive(){MUS.kick=0;try{if(!MUS.ok||MUS.mute||!AC||AC.state==='closed')return;try{AC.suspend()}catch(e){}try{AC.resume()}catch(e){}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){MUS.kick=1;try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}return}setTimeout(musRevive,300);setTimeout(musRevive,1500)});
 window.addEventListener('pageshow',()=>{setTimeout(musRevive,300)});
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(MUS.ok){if(MUS.kick)musRelive();else musRevive()}},true));
 setInterval(musRevive,2500);
@@ -2435,16 +2433,16 @@ window.__dbg={get G(){return G},get MUS(){return MUS},warp:(...a)=>run(()=>warp(
 (()=>{if(!/[?&]debug/.test(location.search))return;
  const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:rgba(0,0,0,.78);color:#9f9;font:10px/1.35 monospace;padding:4px 6px;pointer-events:none;white-space:pre;max-width:100vw';document.body.appendChild(d);
  const L=[];const log=m=>{const t=new Date();L.unshift(t.toTimeString().slice(0,8)+' '+m);L.length=Math.min(L.length,14)};
- const nm=a=>'#'+MUS.pool.indexOf(a)+' '+((a.src||'').split('/').pop()||'-').replace('.mp3','');
- const hook=()=>{if(!MUS.pool.length){setTimeout(hook,500);return}MUS.pool.forEach(a=>{a.addEventListener('loadstart',()=>log('読みこみ開始 '+nm(a)));a.addEventListener('canplaythrough',()=>log('読みこみ完了 '+nm(a)));a.addEventListener('seeked',()=>log('頭出し '+nm(a)+' '+a.currentTime.toFixed(1)))});if(AC)AC.addEventListener('statechange',()=>log('AC '+AC.state))};hook();
- const op=musPrep;musPrep=function(b,k){log('次の曲の準備 '+nm(b)+'→'+k);return op.apply(this,arguments)};
- let lastIv=performance.now();setInterval(()=>{const n=performance.now(),g=n-lastIv;lastIv=n;if(g>1500)log('タイマー停止 '+Math.round(g)+'ms')},500);
- const og=musGo;musGo=function(a,k){log('つなぎ '+k+' 位置'+a.currentTime.toFixed(1));return og.apply(this,arguments)};
+ MUS.onChain=v=>log('次の周を予約 '+v.k+'（'+(v.nx-AC.currentTime).toFixed(1)+'秒後につなぐ）');
+ const ol=musLoad;musLoad=async function(k){const has=!!MUS.buf[k];if(!has)log('曲の読みこみ開始 '+k);const t0=performance.now();const b=await ol.apply(this,arguments);if(!has)log('曲の読みこみ完了 '+k+' '+Math.round(performance.now()-t0)+'ms'+(b?'':' 失敗'));return b};
+ let acs='';
  let last=performance.now(),gap=0,gapAt=0;const fr=t=>{const g=t-last;last=t;if(g>gap||performance.now()-gapAt>30000){if(g>gap||g>200){gap=g;gapAt=performance.now()}}if(g>250)log('画面停止 '+Math.round(g)+'ms');requestAnimationFrame(fr)};requestAnimationFrame(fr);
- const prevT=new WeakMap();
- setInterval(()=>{try{const rows=[];rows.push('AC:'+(AC?AC.state:'-')+' WEBVOL:'+(typeof WEBVOL!=='undefined'?WEBVOL:'-')+' 曲:'+MUS.cur+' mute:'+!!MUS.mute+' hidden:'+document.hidden);
-  MUS.pool.forEach((a,i)=>{const pt=prevT.get(a);if(pt!=null&&a.currentTime+5<pt)log('頭にもどった #'+i+'（'+pt.toFixed(1)+'→'+a.currentTime.toFixed(1)+'）');prevT.set(a,a.currentTime);
-   const k=a._wk,D=k&&BGMDUR[k];rows.push((MUS.el===a?'*':' ')+'#'+i+' '+(a.paused?'停止':'再生')+' '+(a.src.split('/').pop()||'-').slice(0,8)+' '+a.currentTime.toFixed(1)+'/'+(isFinite(a.duration)?a.duration.toFixed(1):a.duration)+' 音量'+getVol(a).toFixed(2)+(a.muted?' muted':'')+' loop:'+(a.loop?1:0)+' x'+(a._x?1:0)+' tm'+(a._tm?1:0)+(D?' 残'+(D-a.currentTime).toFixed(1):''))});
+ let lastIv=performance.now();setInterval(()=>{const n=performance.now(),g=n-lastIv;lastIv=n;if(g>1500)log('タイマー停止 '+Math.round(g)+'ms')},500);
+ setInterval(()=>{try{const rows=[];const st=AC?AC.state:'-';if(st!==acs){if(acs)log('AC '+st);acs=st}
+  rows.push('AC:'+st+' 時計:'+(AC?AC.currentTime.toFixed(1):'-')+' 曲:'+MUS.cur+' mute:'+!!MUS.mute+' hidden:'+document.hidden);
+  rows.push('持っている曲:'+Object.keys(MUS.buf).join(',')+(Object.keys(MUS.loading).length?' 読みこみ中:'+Object.keys(MUS.loading).join(','):''));
+  const t=AC?AC.currentTime:0;
+  MUS.voices.forEach((v,i)=>{const pos=t-v.t0,D=v.src.buffer?v.src.buffer.duration:0;rows.push(' '+v.k+' '+(pos<0?'予約（'+(-pos).toFixed(1)+'秒後）':'再生 '+pos.toFixed(1)+'/'+D.toFixed(1))+' 音量'+v.g.gain.value.toFixed(2)+(v.loop?' くり返し':(v.chained?' 次:予約ずみ':''))+(v.nx&&pos>=0?' つなぎまで'+(v.nx-t).toFixed(1):''))});
   rows.push('最長の画面停止 '+Math.round(gap)+'ms（'+Math.round((performance.now()-gapAt)/1000)+'秒前）');d.textContent=rows.join('\n')+'\n'+L.join('\n')}catch(e){d.textContent='err '+e}},250);
 })();
 }
