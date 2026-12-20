@@ -1437,12 +1437,16 @@ async function manual(){
  closeMsg();MANSMALL=0;mode=pm;
 }
 function sceneBlack(){usePic(null);fr(0,0,480,352,'#000')}
-/* 1周目の おわり：題名だけを 暗い 画面に 静かに 出す（エンドロールに すると「ここで おしまい」と 思われやすいため） */
+/* 1周目の おわり：エンドロールの 曲を 流しながら、題名と「エンド」だけが 下から 上がってきて、まんなかで 少し 止まる
+   （長い エンドロールに すると「ここで おしまい」と 思われやすいため。12/20） */
 let CARD=null;
-function sceneCard(){usePic(null);fr(0,0,480,352,'#000');if(CARD&&CARD.a>0){const a=CARD.a,t=T(CARD.t);hi(()=>{hctx.globalAlpha=a;hctx.font='18px "DotGothic16",monospace';hctx.fillStyle='#f1ebdd';hctx.textAlign='center';hctx.textBaseline='alphabetic';hctx.fillText(t,240,182);hctx.globalAlpha=1})}}
-async function titleCard(t){closeMsg();setPic(null);CARD={t,a:0};setScene(sceneCard);
- const fade=(to,ms)=>new Promise(r=>{const from=CARD.a,t0=performance.now();const st=()=>{const k=ms?Math.min(1,(performance.now()-t0)/ms):1;CARD.a=from+(to-from)*k;if(k<1)requestAnimationFrame(st);else r()};st()});
- await wait(RM?0:900);await fade(1,RM?0:1800);await wait(RM?1500:3200);bgm(null);await fade(0,RM?0:1800);CARD=null;await wait(RM?0:700)}
+function sceneCard(){usePic(null);fr(0,0,480,352,'#050507');if(CARD&&CARD.a>0){const a=CARD.a,y=CARD.y,L=CARD.lines.map(T);hi(()=>{hctx.globalAlpha=a;hctx.textAlign='center';hctx.textBaseline='alphabetic';
+ L.forEach((t,i)=>{const h=i>0;hctx.font=(h?'14':'18')+'px "DotGothic16",monospace';hctx.fillStyle=h?'#8fd3c1':'#f1ebdd';hctx.fillText(t,240,y+i*34)});hctx.globalAlpha=1})}}
+async function titleCard(lines){closeMsg();setPic(null);CARD={lines,y:380,a:1};setScene(sceneCard);bgm('B12');
+ const stop=176-17;await new Promise(r=>{const st=()=>{CARD.y-=RM?8:1;if(CARD.y<=stop){CARD.y=stop;r();return}requestAnimationFrame(st)};st()});
+ await wait(RM?1500:3500);bgm(null);
+ await new Promise(r=>{const t0=performance.now(),ms=RM?1:1600;const st=()=>{const k=Math.min(1,(performance.now()-t0)/ms);CARD.a=1-k;if(k<1)requestAnimationFrame(st);else r()};st()});
+ CARD=null;await wait(RM?0:700)}
 function sceneCredits(){usePic(null);fr(0,0,480,352,'#050507');CRED.forEach((l,i)=>{const y=credY+i*30;if(y>-20&&y<372){const h=l.startsWith('―');txt(l,240,y,h?14:18,h?'#8fd3c1':'#f1ebdd')}})}
 async function credits(endName,maker){
  CRED=['魔王と将軍','','「'+endName+'」','','','― 登場人物 ―','{名前}','マコト','ミナ','部長','黒の将軍','門番ガーゴイル','評価士','魔王'];
@@ -1725,10 +1729,7 @@ async function heiwaEnd(){
  await seq(['{名前}は、この世界で 暮らすことに した。','魔王は いない。星も ない。']);
  await fadeTo(()=>{setPic(null);setScene(sceneFarm)});await wait(900);
  await seq(['3日後。畑に、小さな 芽が 出た。','……あっちの 物語が どうなったかは、また いつか。']);
- await credits('へいわな くに');
- /* スタッフロールのあと、黒い画面に エンドの名前（ほかにも 終わり方が あると わかるように） */
- setScene(sceneBlack);await wait(RM?0:600);
- {const af=$('after');af.hidden=false;af.onclick=()=>press('A');af.innerHTML='';const p=document.createElement('p'),nx=document.createElement('div');p.innerHTML='おしまい<br><br>―― へいわな くに エンド ――';nx.className='nx';af.append(p,nx);reflow(p);p.classList.add('on');await wait(RM?0:2800);nx.classList.add('on');await press1();nx.classList.remove('on');p.classList.remove('on');await wait(RM?0:1600);af.hidden=true;af.innerHTML='';await wait(600)}
+ await titleCard(['「へいわな くに」','エンド']); /* 1周目の おわりと 同じ 形（12/20）。長い エンドロールと「おしまい」は なし */
  await toTitle();
 }
 
@@ -1891,7 +1892,7 @@ async function ending1(){
  await voice5(['みてくれている ひとが、ちゃんと いた。','そのことに 気づいていなかった。','見ていなかったのは、自分の ほうだったのかも しれない。'],160);
  await wait(RM?0:3000);
  await msg('……今日は、少し 早く 帰ろう。');
- await titleCard('「ほんとうは やさしかった 世界」'); /* 1周目は エンドロールに しない（12/20） */
+ await titleCard(['「ほんとうは やさしかった 世界」','エンド']); /* 1周目は 長い エンドロールに しない（12/20） */
  G.flags.loop1done=1;save(); /* 「つづきから」は 2周目の はじまり（ピロン）から */
  bgm(null);setScene(sceneBlack);await wait(900);
  piron();
