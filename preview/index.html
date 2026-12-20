@@ -1039,10 +1039,10 @@ const EXITFN={heiwaPath:async()=>{
   /* すぐには 決まらない：2回 ためらう */
   await msg('……ここで 暮らせば、もう 何も しなくて いい。／……でも、もう 冒険には もどれない かも しれない。');
   await show('……ほんとうに、いいのかな。');
-  if(await choose(['ここで 暮らす','やっぱり やめる'],true)===0){
+  if(await choose(['やっぱり やめる','ここで 暮らす'],true)===1){ /* 上を やめる側に（連打で 暮らすに ならないように。12/20） */
    await msg('ふと、だれかの 顔が 思い うかんだ。');
    await show('……それでも、ここで 暮らす？');
-   if(await choose(['それでも、ここで 暮らす','もう少し 考える'],true)===0)return heiwaEnd();
+   if(await choose(['もう少し 考える','それでも、ここで 暮らす'],true)===1)return heiwaEnd();
   }
   await msg('……もう少しだけ、考えよう。');closeMsg();
  }
