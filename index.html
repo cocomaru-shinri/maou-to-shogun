@@ -572,7 +572,7 @@ function codeBox(md,text){return new Promise(res=>{
  $('codeNo').onclick=()=>end(null);$('codeOk').onclick=()=>end(tx.value);
  if(md!=='show')tx.focus();
 })}
-function save(){try{if(G&&G.flags.intro)localStorage.setItem(SAVEKEY,JSON.stringify(G))}catch(e){}}
+/* 制作用の 場面からの ときは 保存しない（ふだんの セーブを 上書きしない） */function save(){try{if(G&&G.flags.intro&&!G.dev)localStorage.setItem(SAVEKEY,JSON.stringify(G))}catch(e){}}
 
 /* ================= 移動 ================= */
 let mv=null;
@@ -1037,10 +1037,10 @@ const EXITFN={heiwaPath:async()=>{
   /* すぐには 決まらない：2回 ためらう */
   await msg('……ここで 暮らせば、もう 何も しなくて いい。／……でも、もう 冒険には もどれない かも しれない。');
   await show('……ほんとうに、いいのかな。');
-  if(await choose(['ここで 暮らす','やっぱり やめる'],true)===0){
+  if(await choose(['やっぱり やめる','ここで 暮らす'],true)===1){ /* 上を やめる側に（連打で 暮らすに ならないように。12/20） */
    await msg('ふと、だれかの 顔が 思い うかんだ。');
    await show('……それでも、ここで 暮らす？');
-   if(await choose(['それでも、ここで 暮らす','もう少し 考える'],true)===0)return heiwaEnd();
+   if(await choose(['もう少し 考える','それでも、ここで 暮らす'],true)===1)return heiwaEnd();
   }
   await msg('……もう少しだけ、考えよう。');closeMsg();
  }
@@ -1435,6 +1435,16 @@ async function manual(){
  closeMsg();MANSMALL=0;mode=pm;
 }
 function sceneBlack(){usePic(null);fr(0,0,480,352,'#000')}
+/* 1周目の おわり：エンドロールの 曲を 流しながら、題名と「エンド」だけが 下から 上がってきて、まんなかで 少し 止まる
+   （長い エンドロールに すると「ここで おしまい」と 思われやすいため。12/20） */
+let CARD=null;
+function sceneCard(){usePic(null);fr(0,0,480,352,'#050507');if(CARD&&CARD.a>0){const a=CARD.a,y=CARD.y,L=CARD.lines.map(T);hi(()=>{hctx.globalAlpha=a;hctx.textAlign='center';hctx.textBaseline='alphabetic';
+ hctx.font='18px "DotGothic16",monospace';hctx.fillStyle='#f1ebdd';L.forEach((t,i)=>hctx.fillText(t,240,y+i*34));hctx.globalAlpha=1})}}
+async function titleCard(lines){closeMsg();setPic(null);CARD={lines,y:380,a:1};setScene(sceneCard);bgm('B12');
+ const stop=176-17;await new Promise(r=>{const st=()=>{CARD.y-=RM?8:1;if(CARD.y<=stop){CARD.y=stop;r();return}requestAnimationFrame(st)};st()});
+ await wait(RM?1500:3500);bgm(null);
+ await new Promise(r=>{const t0=performance.now(),ms=RM?1:1600;const st=()=>{const k=Math.min(1,(performance.now()-t0)/ms);CARD.a=1-k;if(k<1)requestAnimationFrame(st);else r()};st()});
+ CARD=null;await wait(RM?0:700)}
 function sceneCredits(){usePic(null);fr(0,0,480,352,'#050507');CRED.forEach((l,i)=>{const y=credY+i*30;if(y>-20&&y<372){const h=l.startsWith('―');txt(l,240,y,h?14:18,h?'#8fd3c1':'#f1ebdd')}})}
 async function credits(endName,maker){
  CRED=['魔王と将軍','','「'+endName+'」','','','― 登場人物 ―','{名前}','マコト','ミナ','部長','黒の将軍','門番ガーゴイル','評価士','魔王'];
@@ -1717,10 +1727,7 @@ async function heiwaEnd(){
  await seq(['{名前}は、この世界で 暮らすことに した。','魔王は いない。星も ない。']);
  await fadeTo(()=>{setPic(null);setScene(sceneFarm)});await wait(900);
  await seq(['3日後。畑に、小さな 芽が 出た。','……あっちの 物語が どうなったかは、また いつか。']);
- await credits('へいわな くに');
- /* スタッフロールのあと、黒い画面に エンドの名前（ほかにも 終わり方が あると わかるように） */
- setScene(sceneBlack);await wait(RM?0:600);
- {const af=$('after');af.hidden=false;af.onclick=()=>press('A');af.innerHTML='';const p=document.createElement('p'),nx=document.createElement('div');p.innerHTML='おしまい<br><br>―― へいわな くに エンド ――';nx.className='nx';af.append(p,nx);reflow(p);p.classList.add('on');await wait(RM?0:2800);nx.classList.add('on');await press1();nx.classList.remove('on');p.classList.remove('on');await wait(RM?0:1600);af.hidden=true;af.innerHTML='';await wait(600)}
+ await titleCard(['「へいわな くに」','エンド']); /* 1周目の おわりと 同じ 形（12/20）。長い エンドロールと「おしまい」は なし */
  await toTitle();
 }
 
@@ -1883,7 +1890,7 @@ async function ending1(){
  await voice5(['みてくれている ひとが、ちゃんと いた。','そのことに 気づいていなかった。','見ていなかったのは、自分の ほうだったのかも しれない。'],160);
  await wait(RM?0:3000);
  await msg('……今日は、少し 早く 帰ろう。');
- await credits('ほんとうは やさしかった 世界');
+ await titleCard(['「ほんとうは やさしかった 世界」','エンド']); /* 1周目は 長い エンドロールに しない（12/20） */
  G.flags.loop1done=1;save(); /* 「つづきから」は 2周目の はじまり（ピロン）から */
  bgm(null);setScene(sceneBlack);await wait(900);
  piron();
@@ -2362,6 +2369,7 @@ async function title(){
  let has=false;try{has=!!localStorage.getItem(SAVEKEY)}catch(e){}
  let clr=false;try{clr=!!localStorage.getItem(SAVEKEY+'-clear')}catch(e){}
  const opts=has?['はじめから','つづきから']:['はじめから']; /* 制作用：場面から は 一般公開で 外した */
+ if(/[?&]debug/.test(location.search))opts.push('制作用：場面から'); /* ?debug の ときだけ 出す（確かめ用） */
  const c=opts[await choose(opts,false,'ttl')];
  if(c==='つづきから'){try{G=JSON.parse(localStorage.getItem(SAVEKEY));$('titleov').hidden=true;
   if(G.loop!==2&&G.flags.loop1done){mode='scene';setScene(sceneBlack);stat();await wait(600);piron();await msg('（ピロン）／社内メール。／「4月1日付　組織変更の お知らせ」');closeMsg();await wait(RM?0:1200);await msg('…………／魔王が 復活した。');closeMsg();await wait(RM?0:1800);return startLoop2()}
