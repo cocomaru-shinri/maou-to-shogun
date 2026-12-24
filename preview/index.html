@@ -1029,7 +1029,9 @@ async function townIntro(t,y0){
 const TRIG={field:{5:'slime',9:'bat'},cave:{7:'slime',3:'skel'},pass:{9:'slime',4:'bat'}};
 const TRIGOK={field:()=>L1(),cave:()=>!G.flags.garg,pass:()=>!G.flags.loss1&&!G.flags.omoi&&!G.flags.genGone};
 async function trigStep(){const t=TRIG[G.map],y=G.y;if(!t||!t[y]||!TRIGOK[G.map]())return false;const k='tr_'+G.map+y;if(G.flags[k])return false;G.flags[k]=1;await battle(t[y]);return true}
-const STEPALL={pass:trigStep,cave:trigStep,field:trigStep};
+/* 将軍が 去ったあと、峠の道の 南の端まで 来たとき：町へ もどる 合図（12/25） */
+async function passEnd(){if(G.map==='pass'&&G.y===13&&L1()&&G.flags.genGone&&!G.flags.castleSeen){await msg('道の先は、しずかだった。／……帰って、寝よう。');return true}return trigStep()}
+const STEPALL={pass:passEnd,cave:trigStep,field:trigStep};
 const STEP={};
 const EXITFN={heiwaPath:async()=>{
  await msg('小道の先が、白く かすんでいる。\n……ノートのページの白さに 似ている。');closeMsg();
