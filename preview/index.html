@@ -722,7 +722,7 @@ async function battleItem(ctxName){
  else if(u==='stomach'){const h=Math.min(G.mhp-G.hp,R(5,7));G.hp+=h;G.items[k]--;stat();await msg(`{名前}は 胃ぐすりを のんだ。\n胃の あたりが、少し 楽に なった。`)}
  else if(u==='drink'){G.items[k]--;G.buff=(G.buff||0)+3;G.drank=1;await msg('{名前}は 栄養ドリンクを 飲みほした！\n力が みなぎる！')}
  else if(u==='leave')await msg('{名前}は 有休の券を 出した。\n……「申請中です」');
- else if(u==='ear')await msg('{名前}は 耳せんを つけた。\n外の声が、少し 遠く なった。');
+ else if(u==='ear')await msg('{名前}は 耳せんを つけた。\n外の声が、少し 遠く なった。'+(ctxName==='maou2pre'?'／……いまは まだ、その ときでは ない 気が する。／{名前}は 耳せんを はずした。':'')); /* 魔王戦の前半：まだ 早い（12/27） */
  return 'turn';
 }
 async function afterBattle(){if(G.drank){G.drank=0;G.buff=0;const d=Math.min(G.hp-1,R(4,6));G.hp-=d;stat();await msg('……どっと 疲れが きた。')}G.buff=0}
@@ -1924,7 +1924,9 @@ async function startLoop2(){
 }
 /* 成果の塔：ものさし将軍 */
 const MONO='ものさし将軍';
-function hurt(){const d=Math.max(1,Math.min(G.hp-1,Math.max(4,Math.ceil((G.hp-1)/2))));G.hp=Math.max(1,G.hp-d);stat();return d}
+/* HPが 1の ときは それ以上 減らないので、0を 返して 数字を 出さない（12/27） */
+const dmTx=d=>d?d+'の':'';
+function hurt(){if(G.hp<=1){stat();return 0}const d=Math.max(1,Math.min(G.hp-1,Math.max(4,Math.ceil((G.hp-1)/2))));G.hp=Math.max(1,G.hp-d);stat();return d}
 function measure(){G.cape=Math.max(.18,G.cape-.07);return hurt()}
 function towerBg(){
  const bi=art('B_tower');if(bi){const k=foe.look?1:0;foe.lk=(foe.lk||0)+(k-(foe.lk||0))*.012;const f=.72+.28*foe.lk,sw=bi.naturalWidth*f,sh=bi.naturalHeight*f;pre(()=>{hctx.imageSmoothingEnabled=true;hctx.drawImage(bi,0,(bi.naturalHeight-sh)/2,sw,sh,0,0,480,352)});
@@ -1957,7 +1959,7 @@ async function tower1(){
   const W=['はい','わかりました','すみません…'],c=await choose(W);
   await msg(`{名前}は 「${W[c]}」と 言った。`);
   let dm=measure();
-  await msg(`ものさし将軍の こうげき！／ものさしで 測られた。\n{名前}の心に ${dm}のダメージ。`);
+  await msg(`ものさし将軍の こうげき！／ものさしで 測られた。\n{名前}の心に ${dmTx(dm)}ダメージ。`);
   if(Math.random()<.4)await msg('足りない。',MONO);
   await msg(V[i],MQ);
  }
@@ -1983,7 +1985,7 @@ async function tower2(){
   if(c<3){
    await msg(`{名前}は 「${W[c]}」と 言った。`);
    let dm=measure();
-   await msg(`ものさし将軍の こうげき！／ものさしで 測られた。\n{名前}の心に ${dm}のダメージ。`);
+   await msg(`ものさし将軍の こうげき！／ものさしで 測られた。\n{名前}の心に ${dmTx(dm)}ダメージ。`);
    await msg('足りない。',MONO,'……そんなに 無理して、続けなくても いいんだ{よ/からな}……。');
    await note();
    await msg('この 場所から 離れたら、お前の評価が 下がるぞ。',MQ,'{名前}が {名前}で いてくれたら、それで いいんだから……。');
@@ -2102,7 +2104,7 @@ async function maou2(from){
     await msg('よそ見を するな。',MW);await fadeHood(0,500);
     await msg('……フードの人は、いつのまにか 見えなくなっていた。')}}
   const dm=hurt();
-  await msg(`逆らうな。\n（{名前}の心に ${dm}のダメージ）`,MW);
+  await msg(`逆らうな。\n（{名前}の心に ${dmTx(dm)}ダメージ）`,MW);
   turn++;if(turn===3&&look<2){look=2;await msg('鏡の ほうから、かすかに 声が する。／……が、魔王の大きな 声に かき消されて、聞きとれない。')}
  }
  st.hoodX=null;st.hoodA=0;st.hood=0;
